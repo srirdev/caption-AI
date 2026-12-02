@@ -1,0 +1,191 @@
+@import 'tailwindcss';
+
+@theme {
+  /* Indic fonts are only downloaded when those scripts appear (Google Fonts unicode-range). */
+  --font-sans: 'Inter', 'Noto Sans Tamil', 'Noto Sans Devanagari', 'Noto Sans Malayalam', 'Noto Sans Telugu',
+    'Noto Sans Kannada', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Nirmala UI', sans-serif;
+
+  --color-ink-950: #060608;
+  --color-ink-900: #0b0b0e;
+  --color-ink-850: #111115;
+  --color-ink-800: #16161b;
+  --color-ink-700: #1f1f26;
+  --color-ink-600: #2a2a33;
+
+  --color-accent-300: #c4b5fd;
+  --color-accent-400: #a78bfa;
+  --color-accent-500: #8b5cf6;
+  --color-accent-600: #7c3aed;
+
+  --animate-page-in: page-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.3s ease-out both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply min-h-screen bg-ink-950 font-sans text-zinc-100 antialiased;
+  }
+
+  ::selection {
+    @apply bg-accent-500/40;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent-400;
+  }
+}
+
+@utility glass-panel {
+  @apply rounded-3xl border border-white/[0.07] bg-ink-850/70 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)] backdrop-blur-xl;
+}
+
+@utility btn {
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply btn bg-linear-to-b from-accent-400 to-accent-600 text-white shadow-[0_8px_24px_-8px_rgba(139,92,246,0.7),inset_0_1px_0_rgba(255,255,255,0.25)] hover:brightness-110 active:scale-[0.98];
+}
+
+@utility btn-secondary {
+  @apply btn border border-white/10 bg-white/[0.04] text-zinc-200 hover:border-white/20 hover:bg-white/[0.08] active:scale-[0.98];
+}
+
+@utility btn-danger {
+  @apply btn border border-white/10 bg-white/[0.04] text-zinc-300 hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-300 active:scale-[0.98];
+}
+
+@utility icon-btn {
+  @apply inline-flex size-9 cursor-pointer items-center justify-center rounded-xl text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100;
+}
+
+/* Video player range input */
+.seek-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--color-accent-400) var(--progress, 0%),
+    rgba(255, 255, 255, 0.18) var(--progress, 0%)
+  );
+  cursor: pointer;
+}
+
+.seek-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(167, 139, 250, 0.25);
+  transition: transform 0.15s;
+}
+
+.seek-range:hover::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+
+.seek-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: none;
+  border-radius: 9999px;
+  background: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---- Styled captions (see StyledCaption / useCaptionAnimator) ---- */
+.cc-stage {
+  container-type: size;
+}
+
+.cc-box {
+  display: inline-block;
+  max-width: 100%;
+  border-radius: 0.22em;
+  overflow-wrap: break-word;
+  transform-origin: 50% 60%;
+  will-change: transform, opacity;
+}
+
+.cc-word {
+  display: inline-block;
+  padding: 0 0.06em;
+  border-radius: 0.16em;
+  color: var(--cc-color);
+  background-color: var(--cc-bg, transparent);
+  -webkit-text-stroke: var(--cc-stroke) var(--cc-stroke-color);
+  paint-order: stroke fill;
+  text-shadow: var(--cc-shadow);
+  text-decoration: var(--cc-underline);
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.12em;
+  transition:
+    color 0.12s ease-out,
+    background-color 0.12s ease-out,
+    scale 0.12s ease-out;
+}
+
+.cc-word[data-state='active'] {
+  color: var(--cc-active-color);
+  background-color: var(--cc-active-bg);
+  scale: var(--cc-active-scale);
+}
+
+.cc-interactive .cc-word {
+  cursor: pointer;
+}
+
+.cc-interactive .cc-word:hover {
+  outline: 1px dashed rgba(255, 255, 255, 0.45);
+  outline-offset: 0.04em;
+}
+
+.cc-interactive .cc-word[data-selected] {
+  outline: 2px solid var(--color-accent-400);
+  outline-offset: 0.04em;
+}

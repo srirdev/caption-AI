@@ -1,0 +1,1127 @@
+{
+ "created": "2026-12-02 20:07",
+ "items": 20,
+ "synthetic": true,
+ "machine": "CPU int8",
+ "runs": {
+  "small-auto": {
+   "engine": "faster-whisper",
+   "model": "small",
+   "language_mode": "auto",
+   "condition_on_previous_text": false,
+   "enhanced": false,
+   "prompt": false,
+   "summary": {
+    "english": {
+     "items": 5,
+     "failed": 0,
+     "failure_rate": 0.0,
+     "wer": 0.0,
+     "cer": 0.0,
+     "substitutions": 0,
+     "deletions": 0,
+     "insertions": 0,
+     "missing_words": 0,
+     "language_errors": 0,
+     "processing_seconds": 41.3,
+     "real_time_factor": 0.745
+    },
+    "ALL (excl. long)": {
+     "items": 20,
+     "failed": 0,
+     "failure_rate": 0.0,
+     "wer": 0.2776,
+     "cer": 0.1839,
+     "substitutions": 64,
+     "deletions": 17,
+     "insertions": 2,
+     "missing_words": 17,
+     "language_errors": 1,
+     "processing_seconds": 133.2,
+     "real_time_factor": 0.884
+    },
+    "tamil": {
+     "items": 5,
+     "failed": 0,
+     "failure_rate": 0.0,
+     "wer": 0.5,
+     "cer": 0.2257,
+     "substitutions": 19,
+     "deletions": 2,
+     "insertions": 2,
+     "missing_words": 2,
+     "language_errors": 1,
+     "processing_seconds": 37.6,
+     "real_time_factor": 1.233
+    },
+    "tanglish": {
+     "items": 5,
+     "failed": 0,
+     "failure_rate": 0.0,
+     "wer": 0.7167,
+     "cer": 0.4887,
+     "substitutions": 29,
+     "deletions": 14,
+     "insertions": 0,
+     "missing_words": 14,
+     "language_errors": 0,
+     "processing_seconds": 27.9,
+     "real_time_factor": 0.959
+    },
+    "noisy": {
+     "items": 5,
+     "failed": 0,
+     "failure_rate": 0.0,
+     "wer": 0.2429,
+     "cer": 0.1501,
+     "substitutions": 16,
+     "deletions": 1,
+     "insertions": 0,
+     "missing_words": 1,
+     "language_errors": 0,
+     "processing_seconds": 26.3,
+     "real_time_factor": 0.74
+    }
+   },
+   "items": [
+    {
+     "id": "en_01_normal",
+     "category": "english",
+     "language": "en",
+     "duration": 10.62,
+     "status": "ok",
+     "seconds": 10.66,
+     "text": "Welcome back to my channel. Today I will show you how to edit videos quickly on your phone without any expensive software.",
+     "detected_language": "en",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.0,
+      "cer": 0.0,
+      "words": {
+       "reference_length": 22,
+       "substitutions": 0,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.0
+      },
+      "characters": {
+       "reference_length": 120,
+       "substitutions": 0,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.0
+      },
+      "missing_words": [],
+      "extra_words": [],
+      "substituted": [],
+      "language_expected": "en",
+      "language_reported": "en",
+      "language_error": false,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "en_02_fast",
+     "category": "english",
+     "language": "en",
+     "duration": 8.18,
+     "status": "ok",
+     "seconds": 7.33,
+     "text": "Okay, so first open the app, then tap the plus button, choose your clip, trim the beginning, add some music and export it in high quality.",
+     "detected_language": "en",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.0,
+      "cer": 0.0,
+      "words": {
+       "reference_length": 26,
+       "substitutions": 0,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.0
+      },
+      "characters": {
+       "reference_length": 132,
+       "substitutions": 0,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.0
+      },
+      "missing_words": [],
+      "extra_words": [],
+      "substituted": [],
+      "language_expected": "en",
+      "language_reported": "en",
+      "language_error": false,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "en_03_slow",
+     "category": "english",
+     "language": "en",
+     "duration": 11.26,
+     "status": "ok",
+     "seconds": 7.33,
+     "text": "Please speak slowly and clearly when you record your voice, because the microphone picks up every small sound in the room.",
+     "detected_language": "en",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.0,
+      "cer": 0.0,
+      "words": {
+       "reference_length": 21,
+       "substitutions": 0,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.0
+      },
+      "characters": {
+       "reference_length": 120,
+       "substitutions": 0,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.0
+      },
+      "missing_words": [],
+      "extra_words": [],
+      "substituted": [],
+      "language_expected": "en",
+      "language_reported": "en",
+      "language_error": false,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "en_04_quiet",
+     "category": "english",
+     "language": "en",
+     "duration": 9.88,
+     "status": "ok",
+     "seconds": 7.53,
+     "text": "The weather in Chennai was very hot this afternoon, so we stayed inside and watched an old movie with the family.",
+     "detected_language": "en",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.0,
+      "cer": 0.0,
+      "words": {
+       "reference_length": 21,
+       "substitutions": 0,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.0
+      },
+      "characters": {
+       "reference_length": 111,
+       "substitutions": 0,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.0
+      },
+      "missing_words": [],
+      "extra_words": [],
+      "substituted": [],
+      "language_expected": "en",
+      "language_reported": "en",
+      "language_error": false,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "en_05_two_speakers",
+     "category": "english",
+     "language": "en",
+     "duration": 15.56,
+     "status": "ok",
+     "seconds": 8.47,
+     "text": "Hi Arjun, did you finish the project report? Not yet, I am still waiting for the final numbers from the finance team. Okay, please send it to me before the meeting tomorrow morning.",
+     "detected_language": "en",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.0,
+      "cer": 0.0,
+      "words": {
+       "reference_length": 33,
+       "substitutions": 0,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.0
+      },
+      "characters": {
+       "reference_length": 175,
+       "substitutions": 0,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.0
+      },
+      "missing_words": [],
+      "extra_words": [],
+      "substituted": [],
+      "language_expected": "en",
+      "language_reported": "en",
+      "language_error": false,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "ta_01_normal",
+     "category": "tamil",
+     "language": "ta",
+     "duration": 6.4,
+     "status": "ok",
+     "seconds": 9.02,
+     "text": "வணக்கம் நண்பர்களே, இன்று நாம் செண்ணையில் உள்ள ஒரு பழைய கோவிலிக்கு செல்கிறோம்.",
+     "detected_language": "ta",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.2,
+      "cer": 0.04,
+      "words": {
+       "reference_length": 10,
+       "substitutions": 2,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.2
+      },
+      "characters": {
+       "reference_length": 75,
+       "substitutions": 3,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.04
+      },
+      "missing_words": [],
+      "extra_words": [],
+      "substituted": [
+       [
+        "சென்னையில்",
+        "செண்ணையில்"
+       ],
+       [
+        "கோவிலுக்கு",
+        "கோவிலிக்கு"
+       ]
+      ],
+      "language_expected": "ta",
+      "language_reported": "ta",
+      "language_error": false,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "ta_02_male",
+     "category": "tamil",
+     "language": "ta",
+     "duration": 5.58,
+     "status": "ok",
+     "seconds": 8.8,
+     "text": "காலையில் எழுந்தவுடன் ஒரு காப்காபிக் குடிப்பது எனக்கு மிகவும் பிடிக்கும்",
+     "detected_language": "ta",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.2222,
+      "cer": 0.058,
+      "words": {
+       "reference_length": 9,
+       "substitutions": 1,
+       "deletions": 1,
+       "insertions": 0,
+       "rate": 0.2222
+      },
+      "characters": {
+       "reference_length": 69,
+       "substitutions": 0,
+       "deletions": 1,
+       "insertions": 3,
+       "rate": 0.058
+      },
+      "missing_words": [
+       "கப்"
+      ],
+      "extra_words": [],
+      "substituted": [
+       [
+        "காபி",
+        "காப்காபிக்"
+       ]
+      ],
+      "language_expected": "ta",
+      "language_reported": "ta",
+      "language_error": false,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "ta_03_fast",
+     "category": "tamil",
+     "language": "ta",
+     "duration": 5.68,
+     "status": "ok",
+     "seconds": 8.5,
+     "text": "இந்த உறில் மறை அதிகமாகப் பெய்வதால் சாலைகள் எல்லாம் தண்ணிரால் நிறந்து இருக்கிறது என்றே.",
+     "detected_language": "ta",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.7,
+      "cer": 0.1646,
+      "words": {
+       "reference_length": 10,
+       "substitutions": 6,
+       "deletions": 0,
+       "insertions": 1,
+       "rate": 0.7
+      },
+      "characters": {
+       "reference_length": 79,
+       "substitutions": 5,
+       "deletions": 1,
+       "insertions": 7,
+       "rate": 0.1646
+      },
+      "missing_words": [],
+      "extra_words": [
+       "தண்ணிரால்"
+      ],
+      "substituted": [
+       [
+        "ஊரில்",
+        "உறில்"
+       ],
+       [
+        "மழை",
+        "மறை"
+       ],
+       [
+        "அதிகமாக",
+        "அதிகமாகப்"
+       ],
+       [
+        "தண்ணீரால்",
+        "நிறந்து"
+       ],
+       [
+        "நிறைந்து",
+        "இருக்கிறது"
+       ],
+       [
+        "இருக்கின்றன",
+        "என்றே"
+       ]
+      ],
+      "language_expected": "ta",
+      "language_reported": "ta",
+      "language_error": false,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "ta_04_slow",
+     "category": "tamil",
+     "language": "ta",
+     "duration": 7.29,
+     "status": "ok",
+     "seconds": 5.39,
+     "text": "यें आम्मा सयं साम्बार सादं वुलकिले ये मिगवम सुवयानदे",
+     "detected_language": "ml",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 1.125,
+      "cer": 0.9,
+      "words": {
+       "reference_length": 8,
+       "substitutions": 8,
+       "deletions": 0,
+       "insertions": 1,
+       "rate": 1.125
+      },
+      "characters": {
+       "reference_length": 60,
+       "substitutions": 46,
+       "deletions": 8,
+       "insertions": 0,
+       "rate": 0.9
+      },
+      "missing_words": [],
+      "extra_words": [
+       "यें"
+      ],
+      "substituted": [
+       [
+        "என்",
+        "आम्मा"
+       ],
+       [
+        "அம்மா",
+        "सयं"
+       ],
+       [
+        "செய்யும்",
+        "साम्बार"
+       ],
+       [
+        "சாம்பார்",
+        "सादं"
+       ],
+       [
+        "சாதம்",
+        "वुलकिले"
+       ],
+       [
+        "உலகிலேயே",
+        "ये"
+       ],
+       [
+        "மிகவும்",
+        "मिगवम"
+       ],
+       [
+        "சுவையானது",
+        "सुवयानदे"
+       ]
+      ],
+      "language_expected": "ta",
+      "language_reported": "ml",
+      "language_error": true,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "ta_05_quiet",
+     "category": "tamil",
+     "language": "ta",
+     "duration": 5.58,
+     "status": "ok",
+     "seconds": 5.94,
+     "text": "நாளைக்காலை பத்து மணிக்கு பள்ளிகள் ஒரு முக்கியமான கூட்டம் இருக்கிறது.",
+     "detected_language": "ta",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.3333,
+      "cer": 0.0746,
+      "words": {
+       "reference_length": 9,
+       "substitutions": 2,
+       "deletions": 1,
+       "insertions": 0,
+       "rate": 0.3333
+      },
+      "characters": {
+       "reference_length": 67,
+       "substitutions": 3,
+       "deletions": 1,
+       "insertions": 1,
+       "rate": 0.0746
+      },
+      "missing_words": [
+       "நாளை"
+      ],
+      "extra_words": [],
+      "substituted": [
+       [
+        "காலை",
+        "நாளைக்காலை"
+       ],
+       [
+        "பள்ளியில்",
+        "பள்ளிகள்"
+       ]
+      ],
+      "language_expected": "ta",
+      "language_reported": "ta",
+      "language_error": false,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "tg_01_video",
+     "category": "tanglish",
+     "language": "mixed",
+     "duration": 6.26,
+     "status": "ok",
+     "seconds": 5.55,
+     "text": "இன்றைக்கு நம்மா ஒரு புது விடியோ அப்லோட் பண்ணப் போரோம் கண்டிப்பாக லாய்க் பண்ணுங்க.",
+     "detected_language": "ta",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.6364,
+      "cer": 0.3108,
+      "words": {
+       "reference_length": 11,
+       "substitutions": 7,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.6364
+      },
+      "characters": {
+       "reference_length": 74,
+       "substitutions": 17,
+       "deletions": 0,
+       "insertions": 6,
+       "rate": 0.3108
+      },
+      "missing_words": [],
+      "extra_words": [],
+      "substituted": [
+       [
+        "இன்னைக்கு",
+        "இன்றைக்கு"
+       ],
+       [
+        "நம்ம",
+        "நம்மா"
+       ],
+       [
+        "video",
+        "விடியோ"
+       ],
+       [
+        "upload",
+        "அப்லோட்"
+       ],
+       [
+        "போறோம்",
+        "போரோம்"
+       ],
+       [
+        "கண்டிப்பா",
+        "கண்டிப்பாக"
+       ],
+       [
+        "like",
+        "லாய்க்"
+       ]
+      ],
+      "language_expected": "mixed",
+      "language_reported": "ta",
+      "language_error": null,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "tg_02_phone",
+     "category": "tanglish",
+     "language": "mixed",
+     "duration": 6.64,
+     "status": "ok",
+     "seconds": 5.83,
+     "text": "இந்தல கேம்பரா குழிட்டு மிகவும் நல்லா இருக்கு, ஆனால் பாற்றி சேக்கிரமாற்றேன் ஆகது…",
+     "detected_language": "ta",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.8462,
+      "cer": 0.5309,
+      "words": {
+       "reference_length": 13,
+       "substitutions": 8,
+       "deletions": 3,
+       "insertions": 0,
+       "rate": 0.8462
+      },
+      "characters": {
+       "reference_length": 81,
+       "substitutions": 36,
+       "deletions": 5,
+       "insertions": 2,
+       "rate": 0.5309
+      },
+      "missing_words": [
+       "இந்த",
+       "phone",
+       "ஆனா"
+      ],
+      "extra_words": [],
+      "substituted": [
+       [
+        "ல",
+        "இந்தல"
+       ],
+       [
+        "camera",
+        "கேம்பரா"
+       ],
+       [
+        "quality",
+        "குழிட்டு"
+       ],
+       [
+        "ரொம்ப",
+        "மிகவும்"
+       ],
+       [
+        "battery",
+        "ஆனால்"
+       ],
+       [
+        "சீக்கிரமா",
+        "பாற்றி"
+       ],
+       [
+        "drain",
+        "சேக்கிரமாற்றேன்"
+       ],
+       [
+        "ஆகுது",
+        "ஆகது"
+       ]
+      ],
+      "language_expected": "mixed",
+      "language_reported": "ta",
+      "language_error": null,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "tg_03_office",
+     "category": "tanglish",
+     "language": "mixed",
+     "duration": 5.37,
+     "status": "ok",
+     "seconds": 5.97,
+     "text": "கூப்போவதுக்கு முன்னாடி நான் மீட்டின் நோத்தை எல்லாம் திருப்பே செய்துவிட்டேன்.",
+     "detected_language": "ta",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.7,
+      "cer": 0.5195,
+      "words": {
+       "reference_length": 10,
+       "substitutions": 5,
+       "deletions": 2,
+       "insertions": 0,
+       "rate": 0.7
+      },
+      "characters": {
+       "reference_length": 77,
+       "substitutions": 26,
+       "deletions": 8,
+       "insertions": 6,
+       "rate": 0.5195
+      },
+      "missing_words": [
+       "office",
+       "க்கு"
+      ],
+      "extra_words": [],
+      "substituted": [
+       [
+        "போறதுக்கு",
+        "கூப்போவதுக்கு"
+       ],
+       [
+        "meeting",
+        "மீட்டின்"
+       ],
+       [
+        "notes",
+        "நோத்தை"
+       ],
+       [
+        "prepare",
+        "திருப்பே"
+       ],
+       [
+        "பண்ணிட்டேன்",
+        "செய்துவிட்டேன்"
+       ]
+      ],
+      "language_expected": "mixed",
+      "language_reported": "ta",
+      "language_error": null,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "tg_04_fast",
+     "category": "tanglish",
+     "language": "mixed",
+     "duration": 5.1,
+     "status": "ok",
+     "seconds": 5.28,
+     "text": "நாங்கள் நாங்கள் எல்லாரும் சேர்ந்து கூட்டிப் போனோம் சேமாக இருந்தது.",
+     "detected_language": "ta",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.7857,
+      "cer": 0.5169,
+      "words": {
+       "reference_length": 14,
+       "substitutions": 5,
+       "deletions": 6,
+       "insertions": 0,
+       "rate": 0.7857
+      },
+      "characters": {
+       "reference_length": 89,
+       "substitutions": 22,
+       "deletions": 24,
+       "insertions": 0,
+       "rate": 0.5169
+      },
+      "missing_words": [
+       "weekend",
+       "ல",
+       "beach",
+       "க்கு",
+       "semma",
+       "fun"
+      ],
+      "extra_words": [],
+      "substituted": [
+       [
+        "நாங்க",
+        "நாங்கள்"
+       ],
+       [
+        "friends",
+        "நாங்கள்"
+       ],
+       [
+        "trip",
+        "கூட்டிப்"
+       ],
+       [
+        "ஆ",
+        "சேமாக"
+       ],
+       [
+        "இருந்துச்சு",
+        "இருந்தது"
+       ]
+      ],
+      "language_expected": "mixed",
+      "language_reported": "ta",
+      "language_error": null,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "tg_05_tech",
+     "category": "tanglish",
+     "language": "mixed",
+     "duration": 5.75,
+     "status": "ok",
+     "seconds": 5.31,
+     "text": "இந்த ஐய் இன்னுடைய அப்புறம் ஐய் ஒரு தடவை ரேஸ்டாட் பண்ணுங்க.",
+     "detected_language": "ta",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.5833,
+      "cer": 0.5526,
+      "words": {
+       "reference_length": 12,
+       "substitutions": 4,
+       "deletions": 3,
+       "insertions": 0,
+       "rate": 0.5833
+      },
+      "characters": {
+       "reference_length": 76,
+       "substitutions": 21,
+       "deletions": 20,
+       "insertions": 1,
+       "rate": 0.5526
+      },
+      "missing_words": [
+       "software",
+       "ஐ",
+       "computer"
+      ],
+      "extra_words": [],
+      "substituted": [
+       [
+        "install",
+        "ஐய்"
+       ],
+       [
+        "பண்ணின",
+        "இன்னுடைய"
+       ],
+       [
+        "ஐ",
+        "ஐய்"
+       ],
+       [
+        "restart",
+        "ரேஸ்டாட்"
+       ]
+      ],
+      "language_expected": "mixed",
+      "language_reported": "ta",
+      "language_error": null,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "nz_01_en_pink10",
+     "category": "noisy",
+     "language": "en",
+     "duration": 8.82,
+     "status": "ok",
+     "seconds": 4.77,
+     "text": "Our team is launching a new cooking series next week and every episode will feature a different village recipe.",
+     "detected_language": "en",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.0,
+      "cer": 0.0,
+      "words": {
+       "reference_length": 19,
+       "substitutions": 0,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.0
+      },
+      "characters": {
+       "reference_length": 110,
+       "substitutions": 0,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.0
+      },
+      "missing_words": [],
+      "extra_words": [],
+      "substituted": [],
+      "language_expected": "en",
+      "language_reported": "en",
+      "language_error": false,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "nz_02_en_music5",
+     "category": "noisy",
+     "language": "en",
+     "duration": 9.06,
+     "status": "ok",
+     "seconds": 4.77,
+     "text": "If you enjoyed this video, share it with your friends and leave a comment telling us what you want to see next.",
+     "detected_language": "en",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.0,
+      "cer": 0.0,
+      "words": {
+       "reference_length": 22,
+       "substitutions": 0,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.0
+      },
+      "characters": {
+       "reference_length": 109,
+       "substitutions": 0,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.0
+      },
+      "missing_words": [],
+      "extra_words": [],
+      "substituted": [],
+      "language_expected": "en",
+      "language_reported": "en",
+      "language_error": false,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "nz_03_ta_brown5",
+     "category": "noisy",
+     "language": "ta",
+     "duration": 5.92,
+     "status": "ok",
+     "seconds": 5.58,
+     "text": "கடற்கரியில் மாலை நிறுத்தில் நடப்பது மனதுக்கு மிகவும் அமைதியாக இருக்கும்.",
+     "detected_language": "ta",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.25,
+      "cer": 0.0571,
+      "words": {
+       "reference_length": 8,
+       "substitutions": 2,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.25
+      },
+      "characters": {
+       "reference_length": 70,
+       "substitutions": 3,
+       "deletions": 0,
+       "insertions": 1,
+       "rate": 0.0571
+      },
+      "missing_words": [],
+      "extra_words": [],
+      "substituted": [
+       [
+        "கடற்கரையில்",
+        "கடற்கரியில்"
+       ],
+       [
+        "நேரத்தில்",
+        "நிறுத்தில்"
+       ]
+      ],
+      "language_expected": "ta",
+      "language_reported": "ta",
+      "language_error": false,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "nz_04_ta_music3",
+     "category": "noisy",
+     "language": "ta",
+     "duration": 6.06,
+     "status": "ok",
+     "seconds": 5.7,
+     "text": "இந்த புத்தகத்தைப் படுத்தப் பிறகு என் வாழ்க்கைப் பச்சியைப் பார்வை முழுவது மாறியது",
+     "detected_language": "ta",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.5,
+      "cer": 0.1918,
+      "words": {
+       "reference_length": 10,
+       "substitutions": 5,
+       "deletions": 0,
+       "insertions": 0,
+       "rate": 0.5
+      },
+      "characters": {
+       "reference_length": 73,
+       "substitutions": 3,
+       "deletions": 2,
+       "insertions": 9,
+       "rate": 0.1918
+      },
+      "missing_words": [],
+      "extra_words": [],
+      "substituted": [
+       [
+        "புத்தகத்தை",
+        "புத்தகத்தைப்"
+       ],
+       [
+        "படித்த",
+        "படுத்தப்"
+       ],
+       [
+        "வாழ்க்கை",
+        "வாழ்க்கைப்"
+       ],
+       [
+        "பற்றிய",
+        "பச்சியைப்"
+       ],
+       [
+        "முழுவதும்",
+        "முழுவது"
+       ]
+      ],
+      "language_expected": "ta",
+      "language_reported": "ta",
+      "language_error": false,
+      "timestamp_deviation": null
+     }
+    },
+    {
+     "id": "nz_05_tg_cafe5",
+     "category": "noisy",
+     "language": "mixed",
+     "duration": 5.7,
+     "status": "ok",
+     "seconds": 5.48,
+     "text": "இந்தனை விர்யானி தேச் செய்து பண்ணி பாருங்கள், ராஇஸ் கோடன் வீச் நிபழ்தான்.",
+     "detected_language": "ta",
+     "error": null,
+     "warnings": [],
+     "evaluation": {
+      "wer": 0.9091,
+      "cer": 0.662,
+      "words": {
+       "reference_length": 11,
+       "substitutions": 9,
+       "deletions": 1,
+       "insertions": 0,
+       "rate": 0.9091
+      },
+      "characters": {
+       "reference_length": 71,
+       "substitutions": 40,
+       "deletions": 4,
+       "insertions": 3,
+       "rate": 0.662
+      },
+      "missing_words": [
+       "இந்த"
+      ],
+      "extra_words": [],
+      "substituted": [
+       [
+        "restaurant",
+        "இந்தனை"
+       ],
+       [
+        "ல",
+        "விர்யானி"
+       ],
+       [
+        "biryani",
+        "தேச்"
+       ],
+       [
+        "taste",
+        "செய்து"
+       ],
+       [
+        "பாருங்க",
+        "பாருங்கள்"
+       ],
+       [
+        "price",
+        "ராஇஸ்"
+       ],
+       [
+        "கூட",
+        "கோடன்"
+       ],
+       [
+        "reasonable",
+        "வீச்"
+       ],
+       [
+        "தான்",
+        "நிபழ்தான்"
+       ]
+      ],
+      "language_expected": "mixed",
+      "language_reported": "ta",
+      "language_error": null,
+      "timestamp_deviation": null
+     }
+    }
+   ]
+  }
+ }
+}

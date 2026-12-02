@@ -1,0 +1,23 @@
+node_modules
+dist
+*.local
+backend/.venv
+backend/models
+__pycache__
+.phase2-backup
+.phase3-backup
+.env
+backend/.env
+*.env.local
+.pre-accuracy-backup
+
+# private evaluation recordings
+backend/evaluation/dataset/real/
+.pre-gemini-removal-backup
+
+# logs, caches, local tool state
+*.log
+.vscode/
+.idea/
+.claude/
+backend/.pytest_cache/
