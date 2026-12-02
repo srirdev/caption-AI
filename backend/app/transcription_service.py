@@ -25,9 +25,11 @@ MODEL_PREFERENCES = ("auto",) + config.WHISPER_MODELS
 # cuts Tamil WER from 50% to 9%, but it runs 2-4x slower on this CPU, so speed wins by default:
 # "auto" stays on the fast model and medium is the opt-in "Best" setting.
 AUTO_MODEL = config.WHISPER_MODEL
-# Tanglish: decoding as Tamil with a short code-switched example prompt was the best measured
-# configuration (better than per-segment detection, which kept transliterating English words).
-TANGLISH_PROMPT = "வணக்கம் friends, இன்னைக்கு நம்ம ஒரு புது video பார்க்கலாம்."
+# Tanglish: decode as Tamil with an example of spoken Tanglish (colloquial Tamil, English words in
+# Latin script). Whisper copies the prompt's style: on a real 42 s Tanglish reel this kept English
+# phrases in English ("not by the directors but by Disney") and colloquial Tamil ("பாத்துட்டு",
+# "பண்ணாங்க") instead of formal Tamil ("காணொளி") or transliterated English.
+TANGLISH_PROMPT = "Hi friends, இன்னைக்கு நம்ம ஒரு புது movie review பாக்கப் போறோம். இந்த video-வ கண்டிப்பா share பண்ணுங்க, ok va?"
 
 
 def _flag(value, default: bool) -> bool:

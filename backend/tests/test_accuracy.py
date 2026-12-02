@@ -136,3 +136,38 @@ class DefaultsTests(unittest.TestCase):
         self.assertEqual((mixed.mixed_base_language, mixed.initial_prompt), ("ta", TANGLISH_PROMPT))
         english = TranscriptionOptions().whisper_options("en")
         self.assertEqual((english.mixed_base_language, english.initial_prompt), (None, None))
+
+
+class ChunkPlanTests(unittest.TestCase):
+    """Pause-aligned chunking (transcriber.plan_chunks) with a stubbed VAD."""
+
+    SR = 16000
+
+    def plan(self, regions_s, total_s, keep_gaps):
+        from unittest import mock
+        import numpy as np
+        from app.transcriber import plan_chunks
+        regions = [{"start": int(a * self.SR), "end": int(b * self.SR)} for a, b in regions_s]
+        with mock.patch("faster_whisper.vad.get_speech_timestamps", return_value=regions):
+            chunks = plan_chunks(np.zeros(int(total_s * self.SR), dtype=np.float32), keep_gaps)
+        return [(a / self.SR, b / self.SR) for a, b in chunks]
+
+    def test_groups_speech_at_pauses_up_to_limit(self):
+        chunks = self.plan([(0.4, 3), (3.5, 8), (9, 12), (12.5, 16.3)], 20, keep_gaps=False)
+        self.assertEqual(chunks, [(0.4, 8.0), (9.0, 16.3)])
+
+    def test_long_pause_free_region_is_split(self):
+        chunks = self.plan([(0, 40)], 40, keep_gaps=False)
+        self.assertEqual(len(chunks), 3)
+        self.assertTrue(all(b - a <= 15 for a, b in chunks))
+        self.assertEqual((chunks[0][0], chunks[-1][1]), (0, 40))
+
+    def test_keep_gaps_covers_whole_file(self):
+        chunks = self.plan([(2, 5), (20, 24)], 30, keep_gaps=True)
+        self.assertEqual(chunks[0][0], 0)
+        self.assertEqual(chunks[-1][1], 30)
+        self.assertTrue(all(prev[1] == cur[0] for prev, cur in zip(chunks, chunks[1:])))
+
+    def test_no_speech(self):
+        self.assertEqual(self.plan([], 10, keep_gaps=False), [])
+        self.assertEqual(self.plan([], 10, keep_gaps=True), [(0, 10)])

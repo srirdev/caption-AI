@@ -35,6 +35,13 @@ SAMPLE_RATE = 16000
 LANGUAGE_DETECTION_SEGMENTS = 2
 # Overlaps between consecutive words up to this size are clamped; larger ones invalidate the segment's word timings.
 MAX_WORD_OVERLAP = 0.05
+# Short-chunk decoding: speech is grouped at natural pauses into chunks of at most CHUNK_SECONDS and
+# each chunk is decoded on its own. With whole-file 30 s windows, fast code-switched speech made
+# Whisper loop on one phrase and silently drop the first 24 s of a 42 s Tanglish clip; decoded
+# in <= 9 s chunks the same clip came out complete with no repeats.
+CHUNK_SECONDS = 9.0
+# A single pause-free stretch longer than this is cut into equal parts (rare: speech without breath pauses).
+MAX_REGION_SECONDS = 15.0
 
 
 @dataclass
@@ -82,14 +89,54 @@ class WhisperOptions:
     temperature: float = 0.0
     # Mixed mode: decode with this base language (plus the prompt) instead of per-segment detection.
     mixed_base_language: str | None = None
+    # Decode pause-aligned short chunks independently (see CHUNK_SECONDS); False = one whole-file pass.
+    chunked: bool = True
+    # Mild penalty against repeating tokens; with chunking it stops the remaining phrase loops.
+    repetition_penalty: float = 1.1
 
     def to_dict(self) -> dict:
         return {
             "model": self.model, "beam_size": self.beam_size, "vad_filter": self.vad_filter,
             "word_timestamps": self.word_timestamps, "condition_on_previous_text": self.condition_on_previous_text,
             "mixed_language": self.mixed_language, "initial_prompt": bool(self.initial_prompt), "temperature": self.temperature,
-            "mixed_base_language": self.mixed_base_language,
+            "mixed_base_language": self.mixed_base_language, "chunked": self.chunked,
+            "repetition_penalty": self.repetition_penalty,
         }
+
+
+def plan_chunks(audio: np.ndarray, keep_gaps: bool, max_seconds: float = CHUNK_SECONDS) -> list[tuple[int, int]]:
+    """Sample ranges to decode, cut only at pauses found by Silero VAD.
+
+    `keep_gaps=False` (VAD on): chunks cover speech only, so silence and music-only parts are skipped.
+    `keep_gaps=True` (VAD off): chunk boundaries still sit in pauses, but together they cover the whole file.
+    """
+    from faster_whisper.vad import VadOptions, get_speech_timestamps
+
+    total = len(audio)
+    limit = int(max_seconds * SAMPLE_RATE)
+    hard = int(MAX_REGION_SECONDS * SAMPLE_RATE)
+    regions: list[tuple[int, int]] = []
+    for region in get_speech_timestamps(audio, VadOptions(min_silence_duration_ms=250, speech_pad_ms=150)):
+        start, end = int(region["start"]), int(region["end"])
+        parts = max(1, math.ceil((end - start) / hard))
+        step = (end - start) / parts
+        regions += [(start + round(i * step), start + round((i + 1) * step)) for i in range(parts)]
+
+    chunks: list[list[int]] = []
+    for start, end in regions:
+        if chunks and end - chunks[-1][0] <= limit:
+            chunks[-1][1] = end
+        else:
+            chunks.append([start, end])
+
+    if keep_gaps:
+        if not chunks:
+            return [(i, min(i + hard, total)) for i in range(0, total, hard)] if total else []
+        chunks[0][0] = 0
+        for previous, current in zip(chunks, chunks[1:]):
+            current[0] = previous[1]
+        chunks[-1][1] = total
+    return [(a, b) for a, b in chunks if b > a]
 
 
 def load_wav(path) -> np.ndarray:
@@ -210,37 +257,47 @@ class Transcriber:
                     # VAD found no speech at all.
                     return Transcription(None, None, "auto", duration, [], options.model, 0, options.to_dict())
 
-            segments_iter, info = model.transcribe(
-                audio,
+            decode = dict(
                 language=decode_language,
                 task="transcribe",
                 beam_size=options.beam_size,
                 word_timestamps=options.word_timestamps,
-                vad_filter=options.vad_filter,
                 condition_on_previous_text=options.condition_on_previous_text,
                 multilingual=mixed and not options.mixed_base_language,
                 initial_prompt=options.initial_prompt,
                 temperature=options.temperature,
+                repetition_penalty=options.repetition_penalty,
             )
+            if options.chunked:
+                chunks = plan_chunks(audio, keep_gaps=not options.vad_filter)
+            else:
+                chunks = [(0, len(audio))]
+                decode["vad_filter"] = options.vad_filter
 
             segments: list[TranscribedSegment] = []
             timing_issues = 0
-            # The generator decodes lazily, so cancellation is checked between segments.
-            for segment in segments_iter:
-                if is_cancelled():
-                    raise ProcessingCancelled()
-                raw_words = [
-                    TranscribedWord(w.word, float(w.start), float(w.end), float(w.probability))
-                    for w in (segment.words or [])
-                ]
-                words, ok = sanitize_words(raw_words, duration)
-                if not ok:
-                    timing_issues += 1
-                start = min(max(float(segment.start), 0.0), duration)
-                end = min(max(float(segment.end), start), duration)
-                segments.append(TranscribedSegment(start, end, segment.text, words))
+            info = None
+            for chunk_start, chunk_end in chunks:
+                offset = chunk_start / SAMPLE_RATE
+                segments_iter, info = model.transcribe(audio[chunk_start:chunk_end], **decode)
+                # The generator decodes lazily, so cancellation is checked between segments.
+                for segment in segments_iter:
+                    if is_cancelled():
+                        raise ProcessingCancelled()
+                    raw_words = [
+                        TranscribedWord(w.word, float(w.start) + offset, float(w.end) + offset, float(w.probability))
+                        for w in (segment.words or [])
+                    ]
+                    words, ok = sanitize_words(raw_words, duration)
+                    if not ok:
+                        timing_issues += 1
+                    start = min(max(float(segment.start) + offset, 0.0), duration)
+                    end = min(max(float(segment.end) + offset, start), duration)
+                    segments.append(TranscribedSegment(start, end, segment.text, words))
+                    if duration > 0:
+                        on_progress(min(end / duration, 1.0))
                 if duration > 0:
-                    on_progress(min(segment.end / duration, 1.0))
+                    on_progress(min(chunk_end / SAMPLE_RATE / duration, 1.0))
 
         if mixed:
             # faster-whisper detects per segment; report the dominant script mix rather than guess one language.
