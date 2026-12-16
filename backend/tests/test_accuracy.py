@@ -124,10 +124,12 @@ class CaptionBuildingTests(unittest.TestCase):
 class DefaultsTests(unittest.TestCase):
     """Evidence-based defaults (see evaluation/reports/synthetic-full.md)."""
 
-    def test_auto_model_stays_fast_for_every_language(self):
+    def test_auto_model_is_language_independent(self):
         from app import transcription_service as ts
+        selected = ts.resolve_model("auto", None)
+        self.assertIn(selected, ts.MODEL_PREFERENCES[1:])
         for language in ("ta", "mixed", "en", None):
-            self.assertEqual(ts.resolve_model("auto", language), ts.AUTO_MODEL)
+            self.assertEqual(ts.resolve_model("auto", language), selected)
         self.assertEqual(ts.resolve_model("medium", "ta"), "medium")
 
     def test_mixed_uses_tamil_base_with_prompt(self):
@@ -136,6 +138,16 @@ class DefaultsTests(unittest.TestCase):
         self.assertEqual((mixed.mixed_base_language, mixed.initial_prompt), ("ta", TANGLISH_PROMPT))
         english = TranscriptionOptions().whisper_options("en")
         self.assertEqual((english.mixed_base_language, english.initial_prompt), (None, None))
+        latin = TranscriptionOptions().whisper_options("mixed-latin")
+        self.assertEqual((latin.mixed_base_language, latin.initial_prompt), ("ta", TANGLISH_PROMPT))
+
+    def test_custom_words_lead_the_prompt(self):
+        from app.transcription_service import MAX_KEYWORDS_CHARS, TANGLISH_PROMPT, TranscriptionOptions
+        opts = TranscriptionOptions.parse(keywords=" Doomsday,marvel\n Marvel ,, Avengers  Endgame ")
+        self.assertEqual(opts.keywords, "Doomsday, marvel, Avengers Endgame")
+        self.assertEqual(opts.whisper_options("mixed").initial_prompt, f"{opts.keywords}. {TANGLISH_PROMPT}")
+        self.assertEqual(opts.whisper_options("en").initial_prompt, f"{opts.keywords}.")
+        self.assertLessEqual(len(TranscriptionOptions.parse(keywords=", ".join(f"word{i}" for i in range(100))).keywords), MAX_KEYWORDS_CHARS)
 
 
 class ChunkPlanTests(unittest.TestCase):

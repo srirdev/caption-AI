@@ -5,7 +5,7 @@ once from Hugging Face on first use (no API key required) and cached in
 config.MODEL_DIR.
 
 Only one Whisper model is kept in memory: requesting a different size
-(small / medium) releases the previous model first, so a 16 GB machine never
+(small / medium / large-v3-turbo / large-v3) releases the previous model first, so a 16 GB machine never
 holds two models at once. The loaded model is reused across jobs.
 
 Word timestamps always come from Whisper itself. `sanitize_words` repairs
@@ -16,9 +16,13 @@ fall back to segment-level timing – timestamps are never interpolated.
 import gc
 import logging
 import math
+import subprocess
+import shutil
+from functools import lru_cache
 import threading
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Callable
 
 import numpy as np
@@ -26,7 +30,7 @@ import numpy as np
 from . import config
 from .audio import read_wav
 from .errors import ProcessingCancelled, ProcessingError
-from .languages import SUPPORTED_LANGUAGES
+from .languages import MIXED_MODES, SUPPORTED_LANGUAGES
 
 logger = logging.getLogger("captioncraft.transcriber")
 
@@ -93,6 +97,10 @@ class WhisperOptions:
     chunked: bool = True
     # Mild penalty against repeating tokens; with chunking it stops the remaining phrase loops.
     repetition_penalty: float = 1.1
+    strategy: str = "segment"
+    retry: bool = False
+    chunk_seconds: float = CHUNK_SECONDS
+    overlap: float = 0.0
 
     def to_dict(self) -> dict:
         return {
@@ -101,6 +109,7 @@ class WhisperOptions:
             "mixed_language": self.mixed_language, "initial_prompt": bool(self.initial_prompt), "temperature": self.temperature,
             "mixed_base_language": self.mixed_base_language, "chunked": self.chunked,
             "repetition_penalty": self.repetition_penalty,
+            "strategy": self.strategy, "retry": self.retry, "chunk_seconds": self.chunk_seconds, "overlap": self.overlap,
         }
 
 
@@ -116,7 +125,7 @@ def plan_chunks(audio: np.ndarray, keep_gaps: bool, max_seconds: float = CHUNK_S
     limit = int(max_seconds * SAMPLE_RATE)
     hard = int(MAX_REGION_SECONDS * SAMPLE_RATE)
     regions: list[tuple[int, int]] = []
-    for region in get_speech_timestamps(audio, VadOptions(min_silence_duration_ms=250, speech_pad_ms=150)):
+    for region in get_speech_timestamps(audio, VadOptions(min_silence_duration_ms=config.VAD_MIN_SILENCE_MS, speech_pad_ms=config.VAD_SPEECH_PAD_MS)):
         start, end = int(region["start"]), int(region["end"])
         parts = max(1, math.ceil((end - start) / hard))
         step = (end - start) / parts
@@ -146,6 +155,96 @@ def load_wav(path) -> np.ndarray:
     incompatible with PyAV >= 17.
     """
     return read_wav(path)
+
+
+def cached_model_path(name: str) -> str | None:
+    """Local folder of a fully downloaded model in MODEL_DIR, or None (no network access)."""
+    from faster_whisper.utils import download_model
+
+    try:
+        path = download_model(name, local_files_only=True, cache_dir=str(config.MODEL_DIR))
+    except Exception:  # noqa: BLE001 – not in the cache
+        return None
+    return path if (Path(path) / "model.bin").exists() else None
+
+
+@lru_cache(maxsize=1)
+def resolve_device() -> str:
+    if config.WHISPER_DEVICE != "auto":
+        return config.WHISPER_DEVICE
+    import ctranslate2
+
+    if ctranslate2.get_cuda_device_count():
+        try:
+            if {"float16", "int8_float16"} & ctranslate2.get_supported_compute_types("cuda"):
+                return "cuda"
+        except RuntimeError:
+            logger.warning("CUDA unavailable; selecting CPU", exc_info=True)
+    return "cpu"
+
+
+def gpu_memory(metric="total"):
+    executable = shutil.which("nvidia-smi")
+    if not executable:
+        return None
+    try:
+        value = subprocess.check_output([executable, "-i", "0", f"--query-gpu=memory.{metric}",
+                                         "--format=csv,noheader,nounits"], timeout=3, text=True)
+        return int(value.strip())
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def resolve_compute_type(device: str) -> str:
+    if config.WHISPER_COMPUTE_TYPE != "auto":
+        return config.WHISPER_COMPUTE_TYPE
+    if device == "cpu":
+        return "int8"
+    import ctranslate2
+    return "int8_float16" if "int8_float16" in ctranslate2.get_supported_compute_types(device) else "float16"
+
+
+def quality(segments):
+    if not segments:
+        return float("-inf"), False
+    scores = []
+    suspect = False
+    for segment in segments:
+        probabilities = [word.probability for word in segment.words or [] if word.probability is not None]
+        confidence = sum(probabilities) / len(probabilities) if probabilities else 1.0
+        tokens = segment.text.casefold().split()
+        loop = len(tokens) >= 8 and len(set(tokens)) <= len(tokens) / 3
+        weak = segment.avg_logprob < -0.9 or confidence < 0.55
+        compressed = segment.compression_ratio > 2.4
+        suspect |= weak or compressed or (loop and confidence < 0.8) or segment.no_speech_prob > 0.65
+        scores.append(segment.avg_logprob + confidence - segment.no_speech_prob - 0.4 * compressed)
+    return sum(scores) / len(scores), suspect
+
+
+def decode_chunk(model, samples, decode, options, cancelled):
+    def run(settings):
+        iterator, info = model.transcribe(samples, **settings)
+        segments = []
+        for segment in iterator:
+            if cancelled():
+                raise ProcessingCancelled()
+            segments.append(segment)
+        return segments, info
+
+    first, info = run(decode)
+    if options.retry and not cancelled():
+        score, suspect = quality(first)
+        if suspect:
+            alternate = dict(decode, temperature=[0.0, 0.2, 0.4], initial_prompt=None,
+                             condition_on_previous_text=False)
+            if options.mixed_base_language:
+                alternate["language"] = None if decode["language"] == "ta" else "ta"
+            retry, retry_info = run(alternate)
+            if (quality(retry)[0] > score + 0.15 and retry[0].start <= first[0].start + 0.35
+                    and retry[-1].end >= first[-1].end - 0.35
+                    and sum(len(item.text.split()) for item in retry) >= sum(len(item.text.split()) for item in first)):
+                return retry, retry_info
+    return first, info
 
 
 def sanitize_words(words: list[TranscribedWord], duration: float) -> tuple[list[TranscribedWord], bool]:
@@ -186,6 +285,12 @@ class Transcriber:
     def model_name(self) -> str | None:
         return self._model_name
 
+    def unload(self):
+        with self._run_lock, self._load_lock:
+            self._model = self._model_name = self.device = None
+            self.status = "not_loaded"
+            gc.collect()
+
     def load(self, model_name: str | None = None):
         name = model_name or config.WHISPER_MODEL
         if name not in config.WHISPER_MODELS:
@@ -205,24 +310,29 @@ class Transcriber:
                 from faster_whisper import WhisperModel
 
                 config.MODEL_DIR.mkdir(parents=True, exist_ok=True)
+                device = resolve_device()
+                compute_type = resolve_compute_type(device)
+                # A cached model is loaded from its folder, so it works offline; otherwise it is
+                # downloaded into MODEL_DIR on first use.
                 self._model = WhisperModel(
-                    name,
-                    device=config.WHISPER_DEVICE,
-                    compute_type=config.WHISPER_COMPUTE_TYPE,
+                    cached_model_path(name) or name,
+                    device=device,
+                    compute_type=compute_type,
                     download_root=str(config.MODEL_DIR),
                 )
                 self._model_name = name
                 self.device = self._model.model.device
                 self.status = "ready"
                 self.error = None
-                logger.info("Loaded whisper model %s on %s in %.1fs", name, self.device, time.monotonic() - started)
+                logger.info("Loaded whisper model %s on %s (%s) in %.1fs", name, self.device, compute_type,
+                            time.monotonic() - started)
             except Exception as exc:  # noqa: BLE001 – surfaced through /api/health
                 self.status = "error"
                 self.error = str(exc)
                 logger.exception("Failed to load whisper model %s", name)
                 raise ProcessingError(
                     "model_unavailable",
-                    "The speech recognition model could not be loaded. Check the backend logs.",
+                    f"Could not load {name}. Check the model download, disk space, RAM and CUDA libraries, or select Small.",
                     status_code=503,
                 ) from exc
             return self._model
@@ -235,7 +345,7 @@ class Transcriber:
         is_cancelled: Callable[[], bool],
         options: WhisperOptions | None = None,
     ) -> Transcription:
-        """`language`: a supported code, None for auto-detect, or "mixed" for code-switched speech."""
+        """`language`: a supported code, None for auto-detect, or a MIXED_MODES value for code-switched speech."""
         options = options or WhisperOptions()
         audio = load_wav(audio_path)
         duration = len(audio) / SAMPLE_RATE
@@ -246,13 +356,16 @@ class Transcriber:
             if is_cancelled():
                 raise ProcessingCancelled()
 
-            mixed = language == "mixed" or options.mixed_language
+            mixed = language in MIXED_MODES or options.mixed_language
             language_source = "mixed" if mixed else "manual"
             language_probability = None
             decode_language = (options.mixed_base_language if mixed else language) or None
-            if language is None:
+            chunks = (plan_chunks(audio, keep_gaps=not options.vad_filter, max_seconds=options.chunk_seconds)
+                      if options.chunked else [(0, len(audio))])
+            if language is None and not mixed:
                 language_source = "auto"
-                decode_language, language_probability = self._detect_language(model, audio)
+                sample = np.concatenate([audio[start:end] for start, end in chunks[:6]]) if chunks else audio[:0]
+                decode_language, language_probability = self._detect_language(model, sample) if sample.size else (None, None)
                 if decode_language is None:
                     # VAD found no speech at all.
                     return Transcription(None, None, "auto", duration, [], options.model, 0, options.to_dict())
@@ -263,37 +376,61 @@ class Transcriber:
                 beam_size=options.beam_size,
                 word_timestamps=options.word_timestamps,
                 condition_on_previous_text=options.condition_on_previous_text,
-                multilingual=mixed and not options.mixed_base_language,
+                multilingual=mixed and options.strategy == "segment" and not options.mixed_base_language,
                 initial_prompt=options.initial_prompt,
                 temperature=options.temperature,
                 repetition_penalty=options.repetition_penalty,
             )
-            if options.chunked:
-                chunks = plan_chunks(audio, keep_gaps=not options.vad_filter)
-            else:
-                chunks = [(0, len(audio))]
+            if not options.chunked:
                 decode["vad_filter"] = options.vad_filter
 
             segments: list[TranscribedSegment] = []
             timing_issues = 0
             info = None
             for chunk_start, chunk_end in chunks:
-                offset = chunk_start / SAMPLE_RATE
-                segments_iter, info = model.transcribe(audio[chunk_start:chunk_end], **decode)
+                if is_cancelled():
+                    raise ProcessingCancelled()
+                padding = int(options.overlap * SAMPLE_RATE) if options.word_timestamps else 0
+                left = max(0, chunk_start - padding)
+                offset = left / SAMPLE_RATE
+                samples = audio[left:chunk_end + padding]
+                if mixed and options.strategy == "context":
+                    detected, probability = self._detect_language(model, samples)
+                    decode["language"] = "en" if detected == "en" and probability >= 0.85 else "ta"
+                segments_iter, info = decode_chunk(model, samples, decode, options, is_cancelled)
                 # The generator decodes lazily, so cancellation is checked between segments.
                 for segment in segments_iter:
                     if is_cancelled():
                         raise ProcessingCancelled()
                     raw_words = [
-                        TranscribedWord(w.word, float(w.start) + offset, float(w.end) + offset, float(w.probability))
+                        TranscribedWord(w.word, float(w.start) + offset, float(w.end) + offset,
+                                        float(w.probability) if w.probability is not None else None)
                         for w in (segment.words or [])
                     ]
+                    lower, upper = chunk_start / SAMPLE_RATE, chunk_end / SAMPLE_RATE
+                    if padding and raw_words:
+                        raw_words = [word for word in raw_words if lower <= (word.start + word.end) / 2 < upper]
+                        if not raw_words:
+                            continue
                     words, ok = sanitize_words(raw_words, duration)
                     if not ok:
                         timing_issues += 1
-                    start = min(max(float(segment.start) + offset, 0.0), duration)
-                    end = min(max(float(segment.end) + offset, start), duration)
-                    segments.append(TranscribedSegment(start, end, segment.text, words))
+                    start = min(upper, max(float(segment.start) + offset, lower, segments[-1].end if segments else 0))
+                    end = min(float(segment.end) + offset, upper)
+                    text = "".join(word.text for word in raw_words) if padding and raw_words else segment.text
+                    if end <= start:
+                        if padding and not raw_words:
+                            continue
+                        if segments and segments[-1].end >= start:
+                            segments[-1].text += text
+                            segments[-1].words = []
+                            timing_issues += 1
+                            continue
+                        end, words = start, []
+                    for word in words:
+                        word.start = min(end, max(start, word.start))
+                        word.end = min(end, max(word.start, word.end))
+                    segments.append(TranscribedSegment(start, end, text, words))
                     if duration > 0:
                         on_progress(min(end / duration, 1.0))
                 if duration > 0:
@@ -320,7 +457,7 @@ class Transcriber:
         try:
             _top, _top_prob, all_probs = model.detect_language(
                 audio,
-                vad_filter=True,
+                vad_filter=False,
                 language_detection_segments=LANGUAGE_DETECTION_SEGMENTS,
             )
         except ValueError:

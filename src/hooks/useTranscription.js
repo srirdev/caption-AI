@@ -94,7 +94,7 @@ export function useTranscription({ onComplete }) {
             setProgress(1);
           } else {
             setStage(job.status);
-            setDetail(null);
+            setDetail(job.detail ?? null);
             setProgress(job.progress ?? 0);
           }
           await sleep(POLL_INTERVAL_MS, signal);
@@ -117,6 +117,7 @@ export function useTranscription({ onComplete }) {
           duration: result.duration,
           wordTimestamps: result.word_timestamps,
           model: result.model,
+          device: result.device,
           options: result.options,
           processingSeconds: result.processing_seconds,
           audioQuality: result.audio_quality,

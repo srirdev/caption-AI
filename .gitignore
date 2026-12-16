@@ -13,6 +13,8 @@ backend/.env
 
 # private evaluation recordings
 backend/evaluation/dataset/real/
+backend/training/runs/
+backend/reviews/
 .pre-gemini-removal-backup
 
 # logs, caches, local tool state

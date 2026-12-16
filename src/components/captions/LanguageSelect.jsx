@@ -1,5 +1,5 @@
 import { ChevronDown, Languages } from 'lucide-react';
-import { AUTO_LANGUAGE, LANGUAGES, MIXED_LANGUAGE } from '../../utils/languages';
+import { AUTO_LANGUAGE, LANGUAGES, MIXED_LANGUAGE, MIXED_LATIN_LANGUAGE } from '../../utils/languages';
 
 // Most-used choices first; the other supported languages follow.
 const PRIMARY = ['ta', 'en'];
@@ -28,7 +28,8 @@ export default function LanguageSelect({ value, onChange, disabled, id = 'captio
             {label(language)}
           </option>
         ))}
-        <option value={MIXED_LANGUAGE}>Tamil + English (Tanglish)</option>
+        <option value={MIXED_LATIN_LANGUAGE}>Thanglish · Romanized Tamil + English</option>
+        <option value={MIXED_LANGUAGE}>Tamil + English · Mixed script</option>
         <optgroup label="Other languages">
           {others.map((language) => (
             <option key={language.code} value={language.code}>

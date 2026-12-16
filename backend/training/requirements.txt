@@ -1,0 +1,7 @@
+torch>=2.6,<3
+transformers>=4.48,<4.54
+peft>=0.14,<0.16
+accelerate>=1.2,<2
+ctranslate2>=4.5,<5
+jiwer>=3,<5
+numpy>=1.26,<3

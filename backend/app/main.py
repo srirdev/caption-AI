@@ -39,7 +39,7 @@ from .analysis import analyze_video, normalize_transcript
 from .creative import generate_text
 from .errors import ProcessingError
 from .jobs import jobs
-from .languages import AUTO, MIXED, SUPPORTED_LANGUAGES, normalize_language
+from .languages import AUTO, MIXED_MODES, SUPPORTED_LANGUAGES, normalize_language
 from .media import ffmpeg_available, looks_like_video
 from .render.fonts import fonts_available
 from .render.service import render_video
@@ -72,7 +72,7 @@ def _preload_model() -> None:
         pass  # Status and error are exposed via /api/health.
 
 
-app = FastAPI(title="CaptionCraft AI API", version="0.4.0", lifespan=lifespan)
+app = FastAPI(title="CaptionCraft AI API", version="0.5.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS,
@@ -93,7 +93,7 @@ def health():
     return {
         "status": "ok",
         "model": {
-            "name": config.WHISPER_MODEL,
+            "name": transcriber.model_name or config.WHISPER_MODEL,
             "status": transcriber.status,
             "device": transcriber.device,
             "error": transcriber.error,
@@ -124,15 +124,23 @@ async def create_transcription(
     vad: str | None = Form(None),
     word_timestamps: str | None = Form(None),
     enhance: str | None = Form(None),
+    keywords: str | None = Form(None),
+    profile: str = Form("auto"),
+    conversational: bool = Form(True),
+    correction: bool = Form(False),
+    separate_music: bool = Form(False),
+    spellings: str = Form(""),
+    reviewed: bool = Form(True),
 ):
     content_length = int(request.headers.get("content-length") or 0)
     if content_length > config.MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD:
         raise _too_large()
 
     language_code = _language(language)
-    options = TranscriptionOptions.parse(model, vad, word_timestamps, enhance)
+    options = TranscriptionOptions.parse(model, vad, word_timestamps, enhance, keywords,
+                                         profile, conversational, correction, separate_music, spellings, reviewed)
 
-    extension = _check_extension(file)
+    extension = _check_extension(file, audio=True)
     duration = _check_duration(duration)
 
     job = jobs.create(language_code)
@@ -155,12 +163,17 @@ def _language(value: str) -> str | None:
     except ValueError:
         raise ProcessingError(
             "invalid_language",
-            f"Unsupported language '{value}'. Use 'auto', '{MIXED}' or one of: {', '.join(SUPPORTED_LANGUAGES)}.",
+            f"Unsupported language '{value}'. Use 'auto', {', '.join(map(repr, MIXED_MODES))} or one of: {', '.join(SUPPORTED_LANGUAGES)}.",
         )
 
 
-def _check_extension(file: UploadFile) -> str:
+AUDIO_EXTENSIONS = {".mp3", ".wav", ".flac", ".m4a"}
+
+
+def _check_extension(file: UploadFile, audio=False) -> str:
     extension = Path(file.filename or "").suffix.lower()
+    if audio and extension in AUDIO_EXTENSIONS:
+        return extension
     if extension not in config.ALLOWED_EXTENSIONS:
         raise ProcessingError(
             "unsupported_file", "Unsupported file type. Please upload an MP4, MOV or WEBM video.", 415
@@ -192,15 +205,25 @@ async def _save_upload(upload: UploadFile, destination: Path) -> int:
     written = 0
     with destination.open("wb") as out:
         while chunk := await upload.read(CHUNK_SIZE):
-            if written == 0 and not looks_like_video(chunk[:16]):
+            if written == 0 and not valid_header(destination.suffix, chunk[:16]):
                 raise ProcessingError(
-                    "invalid_video", "This file doesn't look like a valid MP4, MOV or WEBM video.", 415
+                    "invalid_video", "The media header does not match a supported recording format.", 415
                 )
             written += len(chunk)
             if written > config.MAX_UPLOAD_BYTES:
                 raise _too_large()
             out.write(chunk)
     return written
+
+
+def valid_header(extension, head):
+    if extension == ".flac":
+        return head.startswith(b"fLaC")
+    if extension == ".wav":
+        return head.startswith(b"RIFF") and head[8:12] == b"WAVE"
+    if extension == ".mp3":
+        return head.startswith(b"ID3") or (len(head) >= 2 and head[0] == 255 and head[1] & 224 == 224)
+    return looks_like_video(head)
 
 
 def _too_large() -> ProcessingError:

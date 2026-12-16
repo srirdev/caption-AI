@@ -70,7 +70,8 @@ export function useVideoUpload() {
         });
 
         setProgress((p) => ({ ...p, stage: 'Almost ready' }));
-        const metadata = await readVideoMetadata(url, { signal: controller.signal });
+        const audioOnly = ['MP3', 'WAV', 'M4A', 'FLAC'].includes(getFormatLabel(file));
+        const metadata = await readVideoMetadata(url, { signal: controller.signal, audioOnly });
 
         // Hand ownership of the URL to the context.
         pendingUrlRef.current = null;

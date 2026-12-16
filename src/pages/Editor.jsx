@@ -161,7 +161,15 @@ export default function Editor({ navigate }) {
   const selectedWordIndex = selectedWord && selectedWord.captionId === selectedId ? selectedWord.index : null;
   const showScriptToggle = captions.some((c) => hasTamil(c.text) || c.scriptBackup);
 
-  const exportButton = (
+  const exportButton = video.audioOnly ? (
+    <button type="button" disabled={!hasResult} className="btn-primary py-2" onClick={() => {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(captions, null, 2)], { type: 'application/json' }));
+      link.download = `${video.name}.captions.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }}>Export JSON</button>
+  ) : (
     <button type="button" onClick={() => setExportOpen(true)} className="btn-primary py-2">
       <Download className="size-4" />
       Export
@@ -274,9 +282,10 @@ export default function Editor({ navigate }) {
                           />
                         </div>
                       )}
-                      {meta?.audioQuality?.warnings?.length > 0 && (
+                      {meta?.model && <p className="w-full text-xs text-zinc-400">{meta.model} · {meta.device?.toUpperCase()} · {meta.processingSeconds}s</p>}
+                      {meta?.warnings?.length > 0 && (
                         <ul className="w-full space-y-0.5 text-[11px] text-amber-300/90">
-                          {meta.audioQuality.warnings.map((w) => (
+                          {meta.warnings.map((w) => (
                             <li key={w}>{w}</li>
                           ))}
                         </ul>
@@ -320,12 +329,12 @@ export default function Editor({ navigate }) {
                       Add your own text
                     </button>
                   </div>
-                  <CreativeTextPanel
+                  {!video.audioOnly && <CreativeTextPanel
                     transcript={transcript}
                     overlayTexts={overlayTexts}
                     onAddSuggestions={addSuggestionsToVideo}
                     onSeek={seekTo}
-                  />
+                  />}
                 </>
               )}
             </div>

@@ -45,6 +45,7 @@ export function fromApiCaptions(apiCaptions) {
   return sortCaptions(
     apiCaptions.map((caption) => ({
       id: caption.id,
+      original_text: caption.original_text,
       start: caption.start,
       end: caption.end,
       text: caption.text,

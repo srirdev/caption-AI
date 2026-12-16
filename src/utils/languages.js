@@ -9,8 +9,9 @@ export const LANGUAGES = [
 ];
 
 export const AUTO_LANGUAGE = 'auto';
-// Code-switched Tamil + English: no single language is forced (per-segment detection).
 export const MIXED_LANGUAGE = 'mixed';
+// Same speech written fully in English letters (Tamil romanized, English spelled normally).
+export const MIXED_LATIN_LANGUAGE = 'mixed-latin';
 
 export function getLanguage(code) {
   return LANGUAGES.find((language) => language.code === code) ?? null;

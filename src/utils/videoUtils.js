@@ -4,6 +4,10 @@ export const SUPPORTED_FORMATS = [
   { label: 'MP4', extension: 'mp4', mimeTypes: ['video/mp4'] },
   { label: 'MOV', extension: 'mov', mimeTypes: ['video/quicktime'] },
   { label: 'WEBM', extension: 'webm', mimeTypes: ['video/webm'] },
+  { label: 'WAV', extension: 'wav', mimeTypes: ['audio/wav'] },
+  { label: 'MP3', extension: 'mp3', mimeTypes: ['audio/mpeg'] },
+  { label: 'FLAC', extension: 'flac', mimeTypes: ['audio/flac'] },
+  { label: 'M4A', extension: 'm4a', mimeTypes: ['audio/mp4'] },
 ];
 
 /** Value for the `accept` attribute of the file input. */
@@ -46,7 +50,7 @@ export function validateVideoFile(file) {
     const shown = ext ? `.${ext}` : file.type || 'this file type';
     return {
       valid: false,
-      error: `Unsupported file type (${shown}). Please choose an MP4, MOV or WEBM video.`,
+      error: `Unsupported file type (${shown}). Choose MP4, MOV, WebM, WAV, MP3, FLAC or M4A.`,
     };
   }
 
@@ -72,7 +76,10 @@ function hasVideoSignature(bytes) {
   const isWebm =
     bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
   const atom = String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]);
-  return isWebm || MP4_ATOMS.includes(atom);
+  const signature = String.fromCharCode(...bytes.slice(0, 4));
+  return isWebm || MP4_ATOMS.includes(atom) || signature === 'fLaC' || signature.startsWith('ID3') ||
+    (signature === 'RIFF' && String.fromCharCode(...bytes.slice(8, 12)) === 'WAVE') ||
+    (bytes[0] === 255 && (bytes[1] & 224) === 224);
 }
 
 function createAbortError() {
@@ -105,7 +112,7 @@ export async function readFileLocally(file, { onProgress, signal } = {}) {
  * Loads duration and dimensions from an object URL using a detached
  * <video> element.
  */
-export function readVideoMetadata(url, { signal } = {}) {
+export function readVideoMetadata(url, { signal, audioOnly = false } = {}) {
   return new Promise((resolve, reject) => {
     const video = document.createElement('video');
     video.preload = 'metadata';
@@ -136,14 +143,15 @@ export function readVideoMetadata(url, { signal } = {}) {
     }
 
     function resolveWithMetadata() {
-      if (!video.videoWidth || !video.videoHeight) {
+      if (!audioOnly && (!video.videoWidth || !video.videoHeight)) {
         finish(new Error('No video track was found in this file.'));
         return;
       }
       finish(null, {
         duration: Number.isFinite(video.duration) ? video.duration : null,
-        width: video.videoWidth,
-        height: video.videoHeight,
+        audioOnly,
+        width: audioOnly ? 1280 : video.videoWidth,
+        height: audioOnly ? 720 : video.videoHeight,
       });
     }
 

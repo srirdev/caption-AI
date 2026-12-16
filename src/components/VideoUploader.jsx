@@ -10,7 +10,7 @@ export default function VideoUploader({ upload }) {
   return (
     <section aria-labelledby="upload-title">
       <h1 id="upload-title" className="text-center text-3xl font-semibold tracking-tight text-balance text-white sm:text-4xl">
-        Create captions for your video
+        Create captions for video or audio
       </h1>
 
       <div
@@ -42,7 +42,7 @@ export default function VideoUploader({ upload }) {
               <CloudUpload className="size-8 text-accent-300" strokeWidth={1.7} />
             </span>
             <p className="mt-5 text-base font-medium text-zinc-100">
-              {isDragging ? 'Drop your video here' : 'Drag and drop a video here'}
+              {isDragging ? 'Drop your file here' : 'Drag and drop video or audio here'}
             </p>
             <button type="button" onClick={openFilePicker} className="btn-primary pointer-events-auto mt-5 px-6 py-3">
               <FolderOpen className="size-4" />

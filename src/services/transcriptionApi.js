@@ -49,7 +49,7 @@ export function getHealth(signal) {
 
 /** Uploads the video and starts a captioning job. */
 /**
- * `options` (all optional): { model, vad, wordTimestamps, enhance }.
+ * `options` (all optional): { model, vad, wordTimestamps, enhance, keywords }.
  * Omitted options keep the server defaults.
  */
 export function startTranscription(file, { language, duration, options = {}, signal, onUploadProgress }) {
@@ -57,7 +57,19 @@ export function startTranscription(file, { language, duration, options = {}, sig
   form.append('file', file, file.name);
   form.append('language', language);
   if (Number.isFinite(duration)) form.append('duration', String(duration));
-  const fields = { model: options.model, vad: options.vad, word_timestamps: options.wordTimestamps, enhance: options.enhance };
+  const fields = {
+    model: options.model,
+    profile: options.profile,
+    conversational: options.conversational,
+    reviewed: options.reviewed,
+    correction: options.correction,
+    separate_music: options.separateMusic,
+    spellings: options.spellings,
+    vad: options.vad,
+    word_timestamps: options.wordTimestamps,
+    enhance: options.enhance,
+    keywords: options.keywords,
+  };
   for (const [key, value] of Object.entries(fields)) if (value !== undefined && value !== null) form.append(key, String(value));
   return uploadForm('/api/transcribe', form, { signal, onUploadProgress });
 }

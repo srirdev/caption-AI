@@ -10,8 +10,10 @@ SUPPORTED_LANGUAGES = {
 }
 
 AUTO = "auto"
-# Code-switched Tamil + English speech: per-segment language detection, nothing forced.
 MIXED = "mixed"
+# Same speech written fully in English letters: Tamil romanized ("pannunga"), English spelled normally.
+MIXED_LATIN = "mixed-latin"
+MIXED_MODES = (MIXED, MIXED_LATIN)
 
 
 def normalize_language(value: str | None) -> str | None:
@@ -19,8 +21,8 @@ def normalize_language(value: str | None) -> str | None:
     code = (value or AUTO).strip().lower()
     if code == AUTO:
         return None
-    if code == MIXED:
-        return MIXED
+    if code in MIXED_MODES:
+        return code
     if code not in SUPPORTED_LANGUAGES:
         raise ValueError(code)
     return code

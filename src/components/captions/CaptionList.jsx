@@ -48,6 +48,9 @@ const CaptionRow = memo(function CaptionRow({ caption, index, isActive, isSelect
             {!isOverlay && caption.source === 'manual' && (
               <span className="rounded bg-sky-400/10 px-1.5 py-px text-[10px] font-medium text-sky-300">Manual</span>
             )}
+            {!isOverlay && caption.source === 'reviewed' && (
+              <span className="rounded bg-emerald-400/10 px-1.5 py-px text-[10px] font-medium text-emerald-300">Reviewed</span>
+            )}
             {caption.styling && (
               <span className="rounded bg-accent-500/15 px-1.5 py-px text-[10px] font-medium text-accent-300">Styled</span>
             )}

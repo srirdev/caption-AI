@@ -19,11 +19,9 @@ export function useServiceStatus() {
       try {
         const health = await getHealth(controller.signal);
         const model = health.model?.status;
-        if (model === 'error') {
-          setState({ status: 'offline', message: 'The speech model failed to load. Check the backend logs.' });
-        } else if (!health.ffmpeg) {
+        if (!health.ffmpeg) {
           setState({ status: 'offline', message: 'FFmpeg is not available on the caption service.' });
-        } else if (model === 'ready' || model === 'not_loaded') {
+        } else if (['ready', 'not_loaded', 'error'].includes(model)) {
           // "not_loaded" means the model loads on the first request.
           setState({ status: 'ready', message: null });
           return;

@@ -40,14 +40,23 @@ def _env_bool(name: str, default: bool) -> bool:
 
 
 # Speech-to-text (faster-whisper) – the default engine
-WHISPER_MODEL = _env("WHISPER_MODEL", "small")  # used for "auto" model preference
-WHISPER_MODELS = ("small", "medium")  # selectable in the UI; only one is kept in memory
+WHISPER_MODEL = _env("WHISPER_MODEL", "large-v3-turbo")  # used for "auto" model preference
+WHISPER_MODELS = ("small", "medium", "large-v3-turbo", "large-v3")
+MIXED_STRATEGY = _env("MIXED_STRATEGY", "tamil")
+MIXED_PROMPT = os.getenv("CAPTIONCRAFT_MIXED_PROMPT")
+INDICXLIT_PYTHON = _env("INDICXLIT_PYTHON", "")
+DEMUCS_PYTHON = _env("DEMUCS_PYTHON", "")
 WHISPER_CONDITION_ON_PREVIOUS_TEXT = _env_bool("WHISPER_CONDITION_ON_PREVIOUS_TEXT", False)
 WHISPER_DEVICE = _env("WHISPER_DEVICE", "auto")  # "auto", "cpu" or "cuda"
-WHISPER_COMPUTE_TYPE = _env("WHISPER_COMPUTE_TYPE", "int8")
+# "auto" = int8 on CPU, int8_float16 on CUDA (int8 weights, fp16 activations: fast with no accuracy loss on GPUs).
+WHISPER_COMPUTE_TYPE = _env("WHISPER_COMPUTE_TYPE", "auto")
 WHISPER_BEAM_SIZE = _env_int("WHISPER_BEAM_SIZE", 5)
+# Speech chunking (Silero VAD): pauses this long split chunks; the padding keeps word onsets/endings
+# that VAD marks as silence, so captions and cuts do not clip the start or end of a word.
+VAD_MIN_SILENCE_MS = _env_int("VAD_MIN_SILENCE_MS", 250)
+VAD_SPEECH_PAD_MS = _env_int("VAD_SPEECH_PAD_MS", 200)
 MODEL_DIR = Path(_env("MODEL_DIR", str(BACKEND_DIR / "models")))
-PRELOAD_MODEL = _env_bool("PRELOAD_MODEL", True)
+PRELOAD_MODEL = _env_bool("PRELOAD_MODEL", False)
 
 # Uploads
 MAX_UPLOAD_BYTES = _env_int("MAX_UPLOAD_MB", 500) * 1024 * 1024
