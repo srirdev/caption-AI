@@ -45,7 +45,13 @@ WHISPER_MODELS = ("small", "medium", "large-v3-turbo", "large-v3")
 MIXED_STRATEGY = _env("MIXED_STRATEGY", "tamil")
 MIXED_PROMPT = os.getenv("CAPTIONCRAFT_MIXED_PROMPT")
 INDICXLIT_PYTHON = _env("INDICXLIT_PYTHON", "")
-DEMUCS_PYTHON = _env("DEMUCS_PYTHON", "")
+_demucs = BACKEND_DIR / "models/demucs-env/Scripts/python.exe"
+_demucs_cache = BACKEND_DIR / "models/torch"
+if _demucs.is_file() and (_demucs_cache / "hub/checkpoints/955717e8-8726e21a.th").is_file():
+    os.environ.setdefault("TORCH_HOME", str(_demucs_cache))
+    DEMUCS_PYTHON = _env("DEMUCS_PYTHON", str(_demucs))
+else:
+    DEMUCS_PYTHON = _env("DEMUCS_PYTHON", "")
 WHISPER_CONDITION_ON_PREVIOUS_TEXT = _env_bool("WHISPER_CONDITION_ON_PREVIOUS_TEXT", False)
 WHISPER_DEVICE = _env("WHISPER_DEVICE", "auto")  # "auto", "cpu" or "cuda"
 # "auto" = int8 on CPU, int8_float16 on CUDA (int8 weights, fp16 activations: fast with no accuracy loss on GPUs).

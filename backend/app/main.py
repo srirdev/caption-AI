@@ -131,6 +131,7 @@ async def create_transcription(
     separate_music: bool = Form(False),
     spellings: str = Form(""),
     reviewed: bool = Form(True),
+    inspector: bool = Form(True),
 ):
     content_length = int(request.headers.get("content-length") or 0)
     if content_length > config.MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD:
@@ -138,7 +139,7 @@ async def create_transcription(
 
     language_code = _language(language)
     options = TranscriptionOptions.parse(model, vad, word_timestamps, enhance, keywords,
-                                         profile, conversational, correction, separate_music, spellings, reviewed)
+                                         profile, conversational, correction, separate_music, spellings, reviewed, inspector)
 
     extension = _check_extension(file, audio=True)
     duration = _check_duration(duration)

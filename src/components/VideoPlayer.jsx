@@ -15,7 +15,7 @@ import { formatDuration } from '../utils/videoUtils';
  * it, leaving the whole canvas unobstructed (used by the caption editor).
  */
 const VideoPlayer = forwardRef(function VideoPlayer(
-  { src, width, height, duration: knownDuration, maxHeight = '62vh', controlsBelow = false, children },
+  { src, width, height, duration: knownDuration, maxHeight = '62vh', controlsBelow = false, slowPreview = false, children },
   forwardedRef,
 ) {
   const videoRef = useRef(null);
@@ -25,6 +25,11 @@ const VideoPlayer = forwardRef(function VideoPlayer(
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [duration, setDuration] = useState(knownDuration ?? 0);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    video.defaultPlaybackRate = video.playbackRate = slowPreview ? 0.5 : 1;
+  }, [src, slowPreview]);
 
   useImperativeHandle(forwardedRef, () => videoRef.current, []);
 
@@ -169,11 +174,19 @@ const VideoPlayer = forwardRef(function VideoPlayer(
         onSeeked={syncTime}
         onLoadedMetadata={(e) => {
           if (Number.isFinite(e.currentTarget.duration)) setDuration(e.currentTarget.duration);
+          if (slowPreview) {
+            const video = e.currentTarget;
+            video.playbackRate = 0.5;
+            video.muted = true;
+            setIsMuted(true);
+            video.play().catch(() => setIsPlaying(false));
+          }
         }}
         className="absolute inset-0 size-full cursor-pointer object-contain"
       />
 
       {children}
+      {slowPreview && <span className="pointer-events-none absolute top-2 right-2 rounded bg-black/70 px-2 py-1 text-xs text-white">0.5×</span>}
 
       {/* Centre play button */}
       {!controlsBelow && (

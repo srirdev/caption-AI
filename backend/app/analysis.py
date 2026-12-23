@@ -137,7 +137,6 @@ def analyze_video(
     # 2. Frames ----------------------------------------------------------------
     report("extracting_frames", 0.0, f"Extracting key frames from {len(scenes)} scene(s)")
     frames = extract_frames(video_path, plan_frame_times(scenes), work_dir, cancel_event)
-    video_path.unlink(missing_ok=True)  # Only the extracted frames are needed from here on.
     check_cancel()
 
     scene_payload = [

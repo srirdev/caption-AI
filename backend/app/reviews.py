@@ -5,6 +5,32 @@ from pathlib import Path
 
 from . import config
 from .errors import ProcessingCancelled, ProcessingError
+from .evaluation.metrics import edit_counts
+from .evaluation.normalize import normalize_tokens
+
+
+def opening_comparison(captions, review):
+    """Score only the covered interval, before inserting any reviewed lines."""
+    through = review["through"]
+    predicted = []
+    for caption in captions:
+        if caption["start"] >= through:
+            continue
+        if caption["end"] <= through:
+            predicted.append(caption["text"])
+        elif caption["words"]:
+            predicted.extend(w["text"] for w in caption["words"] if (w["start"] + w["end"]) / 2 < through)
+        else:
+            return None
+    expected = " ".join(line["text"] for line in review["lines"])
+    actual = " ".join(predicted)
+    reference = normalize_tokens(expected)
+    hypothesis = normalize_tokens(actual)
+    if not reference or max(len(reference), len(hypothesis)) > 1000:
+        return None
+    errors = sum(edit_counts(reference, hypothesis))
+    return {"through": through, "expected": expected, "actual": actual,
+            "errors": errors, "reference_words": len(reference), "wer": errors / len(reference)}
 
 
 def opening_for(path: Path, cancel):

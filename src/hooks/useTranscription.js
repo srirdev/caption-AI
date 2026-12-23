@@ -117,6 +117,7 @@ export function useTranscription({ onComplete }) {
           duration: result.duration,
           wordTimestamps: result.word_timestamps,
           model: result.model,
+          decoding: result.decoding,
           device: result.device,
           options: result.options,
           processingSeconds: result.processing_seconds,

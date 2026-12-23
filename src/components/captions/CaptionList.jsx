@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef } from 'react';
 import { formatTimestamp, isEdited } from '../../utils/captionUtils';
 import { textTypeLabel } from '../../data/creativeOptions';
+import { needsAudioReview } from '../../utils/captionReview';
 
 const USER_SCROLL_PAUSE_MS = 2500;
 
@@ -53,6 +54,9 @@ const CaptionRow = memo(function CaptionRow({ caption, index, isActive, isSelect
             )}
             {caption.styling && (
               <span className="rounded bg-accent-500/15 px-1.5 py-px text-[10px] font-medium text-accent-300">Styled</span>
+            )}
+            {!isOverlay && needsAudioReview(caption) && (
+              <span className="rounded bg-amber-400/10 px-1.5 py-px text-[10px] text-amber-300">Check audio</span>
             )}
             {edited && (
               <span className="rounded bg-amber-400/10 px-1.5 py-px text-[10px] font-medium text-amber-300">

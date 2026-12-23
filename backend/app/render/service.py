@@ -198,7 +198,6 @@ def render_video(
         partial.unlink(missing_ok=True)  # Never leave an incomplete MP4 behind.
         raise
     finally:
-        video_path.unlink(missing_ok=True)  # The source upload is no longer needed.
         (work_dir / "layers.ass").unlink(missing_ok=True)
 
     # 5. Verify -----------------------------------------------------------------------

@@ -1,5 +1,33 @@
 # CaptionCraft AI 0.5.0 — local Thanglish
 
+## High Accuracy
+
+### Local final inspection
+
+High Accuracy Thanglish jobs enable **Qwen3 final inspection** by default. Install its CPU runtime and 2.5 GB quantized weights once from the project root with `backend\.venv\Scripts\python.exe backend\scripts\install_inspector.py`. The installer verifies the GGUF file against the published SHA-256. The model and runtime live under `backend/models`. Caption inspection runs offline in a separate process after Whisper releases memory. The existing local text server option is independent.
+
+Qwen3 checks the text of each generated line individually, even without English vocabulary or word timings. It flags likely garbled phrases for playback. It cannot hear the audio, detect every omission, or certify accuracy. Saved reviewed lines are excluded. The editor reports lines checked, lines flagged and words changed. A warning indicates incomplete or unavailable inspection.
+
+Spelling changes require recognition confidence below 0.55 and one close vocabulary match or a similar, time-aligned alternative. Qwen3 sees adjacent lines and chooses between the two spellings. It cannot generate replacement sentences. The inspector preserves word timing and skips custom spellings and estimated timings for changes. Changed words include `before_inspection` and are flagged for audio review.
+
+In Thanglish mode, comma-separated English vocabulary (one to five words and at least five letters per entry) also enables an English pass at normal speed. This adds CPU time. The English pass supplies evidence for names at matching times. It cannot replace the mixed transcript. A repeated Tamil word followed by a name may also resolve a low-confidence English mishearing. The original recognized text stays available in the caption data.
+
+Use **Check audio** to jump between captions with uncertain or automatically changed words. These flags depend on word timings. Listen to the entire clip before publishing, since confident mistakes and missing speech can go unflagged. After editing one Tamil word's Roman spelling, choose **Remember** to save the mapping for future Thanglish jobs in this browser. Remove or change mappings in Settings under Custom spellings.
+
+For a file with a local review, expand the word error rate in the editor to compare generated and reviewed opening text. The score covers only the reviewed interval before inserting the saved lines. Local vocabulary and spelling hints can influence the result. Word error rate counts substitutions, insertions and deletions divided by the reference word count, ignoring capitalization and punctuation. Disable reviewed openings for independent tests.
+
+The editor starts in Romanized Tamil + English. New settings use High Accuracy, noise reduction and vocal separation. Existing saved preferences still apply. The preview starts muted at 0.5× and returns to normal speed when captions arrive.
+
+For mixed speech, High Accuracy runs Large-v3 at 1×, 0.75× and 0.5×. It restores timestamps to source time before comparing word confidence, vocabulary, agreement and speech coverage. English names with attached Tamil endings and Tamil keywords count toward vocabulary coverage. The editor reports the selected speed and number of corrections.
+
+Votes ignore case and surrounding punctuation. The selected timeline keeps its punctuation. A word below 0.55 confidence can change if both other passes agree with at least 0.75 confidence and overlap the same time by at least 60% of their combined span. For unassigned Unicode characters, one vote can be as low as 0.70 regardless of the original confidence.
+
+Two adjacent English words can merge if the second is uncertain and both other passes recognize a single word starting with the first word (at least four letters). One vote needs 80% overlap and 0.75 confidence. The other can fall to 50% overlap and 0.40 confidence if the next word also matches within 0.2 seconds of the end. The merged word uses the combined interval. These thresholds are heuristics. This works offline without a text server. The optional local text model is a separate spelling check.
+
+Three passes can take many minutes on CPU. Fast and Auto still process one half-speed copy. Turning off word timing hides the word output while High Accuracy can still use it internally. If Demucs is unavailable the job continues with a warning.
+
+For a local review, optional `keywords` and `spellings` strings in the review JSON supply file-specific vocabulary. Explicit spellings in Settings win. A Tamil word may expand into several space-separated Roman words with estimated times. Disable reviewed openings for an independent transcription test. Compare against a manually checked transcript before drawing conclusions about accuracy.
+
 ## Run on Windows
 
 From the project root, use two PowerShell terminals. Skip venv creation if the existing environment is usable.

@@ -16,6 +16,7 @@ fall back to segment-level timing – timestamps are never interpolated.
 import gc
 import logging
 import math
+import re
 import subprocess
 import shutil
 from functools import lru_cache
@@ -204,6 +205,11 @@ def resolve_compute_type(device: str) -> str:
     return "int8_float16" if "int8_float16" in ctranslate2.get_supported_compute_types(device) else "float16"
 
 
+def has_letter_loop(text):
+    """Catch runaway letters, including repeated Tamil consonants with pulli."""
+    return bool(re.search(r"([A-Za-z\u0b85-\u0bb9]\u0bcd?)\1{9,}", text))
+
+
 def quality(segments):
     if not segments:
         return float("-inf"), False
@@ -232,15 +238,18 @@ def decode_chunk(model, samples, decode, options, cancelled):
         return segments, info
 
     first, info = run(decode)
-    if options.retry and not cancelled():
+    runaway = any(has_letter_loop(segment.text) for segment in first)
+    if (options.retry or runaway) and not cancelled():
         score, suspect = quality(first)
-        if suspect:
+        if suspect or runaway:
             alternate = dict(decode, temperature=[0.0, 0.2, 0.4], initial_prompt=None,
                              condition_on_previous_text=False)
             if options.mixed_base_language:
-                alternate["language"] = None if decode["language"] == "ta" else "ta"
+                alternate["language"] = options.mixed_base_language
             retry, retry_info = run(alternate)
-            if (quality(retry)[0] > score + 0.15 and retry[0].start <= first[0].start + 0.35
+            if (retry and not any(has_letter_loop(segment.text) for segment in retry)
+                    and quality(retry)[0] > score + (0.15 if not runaway else -0.15)
+                    and retry[0].start <= first[0].start + 0.35
                     and retry[-1].end >= first[-1].end - 0.35
                     and sum(len(item.text.split()) for item in retry) >= sum(len(item.text.split()) for item in first)):
                 return retry, retry_info

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Combine, Copy, MousePointerClick, Play, RotateCcw, Scissors, Trash2, TriangleAlert } from 'lucide-react';
 import TimeField from './TimeField';
+import { loadAccuracy, saveAccuracy } from './AccuracySettings';
+import { reviewWords, spellingEdit, withSpelling } from '../../utils/captionReview';
 import { canReset, findOverlaps, formatTimestamp, validateTiming } from '../../utils/captionUtils';
 import { textTypeLabel } from '../../data/creativeOptions';
 
@@ -33,12 +35,15 @@ export default function CaptionEditor({ caption, index, total, captions, duratio
   const textareaRef = useRef(null);
   const [timingError, setTimingError] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [spellingMessage, setSpellingMessage] = useState('');
 
   // Clear messages when switching captions.
   useEffect(() => {
     setTimingError(null);
     setActionError(null);
   }, [caption?.id]);
+
+  useEffect(() => setSpellingMessage(''), [caption?.id, caption?.text]);
 
   // Focus the text box for brand-new, empty captions.
   useEffect(() => {
@@ -75,6 +80,18 @@ export default function CaptionEditor({ caption, index, total, captions, duratio
   // Overlays are meant to overlap captions and each other, so no warning for them.
   const overlaps = isOverlay ? [] : findOverlaps(captions, caption);
   const isLast = index === total - 1;
+  const spelling = !isOverlay && spellingEdit(caption);
+  const uncertain = isOverlay ? [] : reviewWords(caption);
+
+  const remember = () => {
+    try {
+      const options = loadAccuracy();
+      saveAccuracy({ ...options, spellings: withSpelling(options.spellings, spelling) });
+      setSpellingMessage('Saved for future Thanglish captions on this device. Manage in Settings.');
+    } catch (error) {
+      setSpellingMessage(error.message);
+    }
+  };
 
   return (
     <div className="flex flex-col p-4">
@@ -97,6 +114,18 @@ export default function CaptionEditor({ caption, index, total, captions, duratio
         className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-ink-800 px-3.5 py-3 text-[15px] leading-relaxed text-zinc-100 transition-colors outline-none placeholder:text-zinc-600 focus:border-accent-400/60"
       />
 
+      {!isOverlay && caption.inspectionFlag && caption.text === caption.original?.text && (
+        <p className="mt-2 text-xs text-amber-300">Qwen3 flagged this line. Replay it to check the wording.</p>
+      )}
+      {uncertain.length > 0 && (
+        <p className="mt-2 text-xs text-amber-300">Check these words against the audio · {uncertain.map((w) => w.text).join(' · ')}</p>
+      )}
+      {spelling && !spellingMessage && (
+        <button className="btn-secondary mt-2 break-words" type="button" onClick={remember}>
+          Remember {spelling.source} → {spelling.replacement} for future videos
+        </button>
+      )}
+      {spellingMessage && <p role="status" className="mt-2 text-xs text-zinc-300">{spellingMessage}</p>}
       <div className="mt-3 grid grid-cols-2 gap-3">
         <TimeField
           key={`${caption.id}-start`}

@@ -63,6 +63,7 @@ export function startTranscription(file, { language, duration, options = {}, sig
     conversational: options.conversational,
     reviewed: options.reviewed,
     correction: options.correction,
+    inspector: options.inspector,
     separate_music: options.separateMusic,
     spellings: options.spellings,
     vad: options.vad,

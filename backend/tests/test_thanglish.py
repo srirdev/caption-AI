@@ -14,12 +14,21 @@ from app.thanglish import romanize, transform, validated, correct
 from app.transcriber import decode_chunk, WhisperOptions
 from app.transcription_service import TranscriptionOptions, resolve_model
 from app.media import get_ffmpeg_exe
-from app.reviews import opening_for, apply_opening
+from app.reviews import opening_for, apply_opening, opening_comparison
 from app.transcriber import plan_chunks, Transcriber
 import numpy as np
 
 
 class ThanglishTests(unittest.TestCase):
+    def test_opening_comparison_excludes_later_words(self):
+        review = {"through": 2, "lines": [{"text": "Our fans!"}]}
+        captions = [{"start": 0, "end": 3, "text": "our fan hello", "words": [
+            {"text": "our", "start": 0, "end": 1}, {"text": "fan", "start": 1, "end": 1.9},
+            {"text": "hello", "start": 1.9, "end": 3}]}]
+        result = opening_comparison(captions, review)
+        self.assertEqual(result["actual"], "our fan")
+        self.assertEqual(result["wer"], .5)
+        self.assertEqual(result["errors"], 1)
     def test_review_is_bound_to_contents_not_filename(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(config, "BACKEND_DIR", Path(folder)):
             path = Path(folder) / "clip.mp4"
@@ -97,6 +106,22 @@ class ThanglishTests(unittest.TestCase):
     def test_mixed_suffix(self):
         self.assertEqual(romanize("நான் tomorrow officeக்கு வருவேன்"), "Na tomorrow office ku varuven")
 
+    def test_attached_suffix_and_overrides(self):
+        self.assertEqual(romanize("officeல், 2026ல்"), "office la, 2026 la")
+        self.assertEqual(romanize("officeல்", False), "office l")
+        self.assertEqual(romanize("officeல்", custom={"ல்": "il"}), "office il")
+        caption = {"text": "officeல்", "start": 0, "end": 1, "words": [
+            {"text": "office", "start": 0, "end": .75}, {"text": "ல்", "start": .75, "end": 1}]}
+        transform([caption], TranscriptionOptions(), None, threading.Event(), False)
+        self.assertEqual(caption["text"], "office la")
+        self.assertEqual(caption["words"][1]["start"], .75)
+
+    def test_untimed_context(self):
+        caption = {"text": "வைட் பண்ணிக்கொண்டு இருக்கும்", "words": []}
+        transform([caption], TranscriptionOptions(), None, threading.Event(), False)
+        self.assertEqual(caption["text"], "wait pannittu irukkum")
+        self.assertEqual(caption["words"], [])
+
     def test_native_and_literal(self):
         self.assertEqual(romanize("எனக்கு இந்த பாட்டு ரொம்ப புடிச்சிருக்கு"), "enaku intha paattu romba pudichiruku")
         self.assertEqual(romanize("நான்", False), "naan")
@@ -144,6 +169,18 @@ class ThanglishTests(unittest.TestCase):
             self.assertEqual(resolve_model("large-v3", None), "large-v3")
         with self.assertRaises(ProcessingError):
             TranscriptionOptions.parse(spellings="bad")
+
+    def test_runaway_letters_trigger_one_retry_even_on_turbo(self):
+        model = Mock()
+        def segment(text):
+            return SimpleNamespace(text=text, words=[], start=0, end=2, avg_logprob=-.2,
+                                   compression_ratio=1, no_speech_prob=.01)
+        bad = segment("a" + "n" * 90)
+        clean = segment("And athu mattum illa")
+        model.transcribe.side_effect = [([bad], None), ([clean], None)]
+        result, _ = decode_chunk(model, [], {}, WhisperOptions(), lambda: False)
+        self.assertEqual(result, [clean])
+        self.assertEqual(model.transcribe.call_count, 2)
 
     def test_only_retry_weak_chunks(self):
         model = Mock()

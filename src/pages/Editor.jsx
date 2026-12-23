@@ -24,8 +24,9 @@ import { useServiceStatus } from '../hooks/useServiceStatus';
 import { useTranscription } from '../hooks/useTranscription';
 import { resolveCaptionStyle } from '../utils/captionStyleUtils';
 import { manualOverlay, suggestionToOverlay, transcriptFromCaptions } from '../utils/creativeUtils';
-import { AUTO_LANGUAGE } from '../utils/languages';
+import { MIXED_LATIN_LANGUAGE } from '../utils/languages';
 import { hasTamil } from '../utils/tamilRomanize';
+import { needsAudioReview } from '../utils/captionReview';
 
 const TOOLS = [
   { id: 'captions', label: 'Captions', icon: Captions },
@@ -41,9 +42,10 @@ export default function Editor({ navigate }) {
   const { video } = useVideo();
   const captionState = useCaptions();
   const { captions, overlays, selectedId, meta } = captionState;
+  const comparison = meta?.decoding?.opening_comparison;
   const service = useServiceStatus();
   const videoRef = useRef(null);
-  const [language, setLanguage] = useState(AUTO_LANGUAGE);
+  const [language, setLanguage] = useState(MIXED_LATIN_LANGUAGE);
   const [regenerating, setRegenerating] = useState(false);
   const [tool, setTool] = useState('captions');
   const [panelTab, setPanelTab] = useState('edit');
@@ -56,6 +58,7 @@ export default function Editor({ navigate }) {
   });
 
   const activeId = useActiveCaption(videoRef, captions);
+  const flagged = useMemo(() => captions.filter(needsAudioReview), [captions]);
   const duration = video?.duration ?? meta?.duration ?? null;
 
   // Advanced options come from Settings.
@@ -283,6 +286,43 @@ export default function Editor({ navigate }) {
                         </div>
                       )}
                       {meta?.model && <p className="w-full text-xs text-zinc-400">{meta.model} · {meta.device?.toUpperCase()} · {meta.processingSeconds}s</p>}
+                      {meta?.decoding?.speeds?.length > 1 && (
+                        <p className="w-full text-xs text-zinc-400">
+                          Selected {meta.decoding.selected_speed}× from three passes · {meta.decoding.consensus_corrections} word corrections
+                          {meta.decoding.english_checked && ` · ${meta.decoding.phrase_corrections} name corrections`}
+                        </p>
+                      )}
+                      {meta?.decoding?.inspector && (
+                        <p className="w-full text-xs text-zinc-400">
+                          Qwen3 · {meta.decoding.inspector.status === 'no_candidates' ? 'No AI lines to check' :
+                            meta.decoding.inspector.status === 'unavailable' ? 'Inspection unavailable' :
+                            <>
+                              {meta.decoding.inspector.status === 'incomplete' && 'Partial inspection · '}
+                              {meta.decoding.inspector.lines_checked} lines checked · {meta.decoding.inspector.lines_flagged} flagged · {meta.decoding.inspector.changed} words changed
+                            </>}
+                        </p>
+                      )}
+                      {comparison && (
+                        <details className="w-full text-xs leading-relaxed text-zinc-300">
+                          <summary className="cursor-pointer">
+                            First {comparison.through}s · {(100 * comparison.wer).toFixed(1)}% word error rate before review
+                          </summary>
+                          <p className="mt-1 text-zinc-400">With vocabulary hints · {comparison.errors} errors against {comparison.reference_words} words</p>
+                          <p className="mt-2 font-medium">Generated</p>
+                          <p>{comparison.actual || 'No words detected'}</p>
+                          <p className="mt-2 font-medium text-emerald-300">Reviewed</p>
+                          <p>{comparison.expected}</p>
+                        </details>
+                      )}
+                      {flagged.length > 0 && (
+                        <button type="button" className="text-xs text-amber-300 hover:underline" onClick={() => {
+                          const current = captions.findIndex((c) => c.id === selectedId);
+                          handleSelect(captions.slice(current + 1).find(needsAudioReview) ?? flagged[0]);
+                          setPanelTab('edit');
+                        }}>
+                          Check audio · {flagged.length} flagged · Next →
+                        </button>
+                      )}
                       {meta?.warnings?.length > 0 && (
                         <ul className="w-full space-y-0.5 text-[11px] text-amber-300/90">
                           {meta.warnings.map((w) => (
@@ -345,6 +385,7 @@ export default function Editor({ navigate }) {
             <div className="flex min-h-0 flex-1 items-center justify-center">
               <div className="w-full">
                 <VideoPlayer
+                  slowPreview={!hasResult || transcription.status === 'running'}
                   ref={videoRef}
                   src={video.url}
                   width={video.width}

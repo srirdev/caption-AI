@@ -4,15 +4,16 @@ import { getTranscriptionOptions } from '../../services/transcriptionApi';
 
 export const DEFAULT_ACCURACY = {
   model: 'auto',
-  profile: 'auto',
+  profile: 'high',
   conversational: true,
   reviewed: true,
   correction: false,
-  separateMusic: false,
+  inspector: true,
+  separateMusic: true,
   spellings: '',
   vad: true,
   wordTimestamps: true,
-  enhance: false,
+  enhance: true,
   keywords: '',
 };
 
@@ -75,7 +76,7 @@ export default function AccuracySettings({ value, onChange, engines }) {
     <div className="divide-y divide-white/[0.06]">
       <Row
         label="Accuracy profile"
-        hint={MODEL_HINTS[model]}
+        hint={value.profile === 'high' ? 'Compares 1x, 0.75x and 0.5x for Tamil + English. Allow extra time on CPU.' : MODEL_HINTS[model]}
       >
         <Segmented
           label="Accuracy"
@@ -113,13 +114,16 @@ export default function AccuracySettings({ value, onChange, engines }) {
       <Row label="Custom spellings" hint="Tamil=Roman pairs, separated by commas">
         <input aria-label="Custom spellings" className="w-full rounded-lg bg-ink-800 p-2 text-sm" placeholder="நான்=Na, எனக்கு=Enaku" maxLength={500} value={value.spellings} onChange={(event) => set({ spellings: event.target.value })} />
       </Row>
+      <Row label="Qwen3 final inspection" hint={engines?.inspector_available === false ? 'Local Qwen3 model or runtime unavailable' : 'High Accuracy · checks Thanglish text locally and flags suspicious lines for audio review'}>
+        <Switch label="Inspect final captions" checked={value.inspector} onChange={(inspector) => set({ inspector })} />
+      </Row>
       <Row label="Local AI correction" hint="Thanglish only · requires a local text server">
         <Switch label="Correct spelling locally" checked={value.correction} onChange={(correction) => set({ correction })} />
       </Row>
       <Row label="Skip silence" hint="Avoids text appearing during music">
         <Switch label="Ignore silent and music-only parts" checked={value.vad} onChange={(vad) => set({ vad })} />
       </Row>
-      <Row label="Custom vocabulary" hint="Suggest names and terms, separated by commas">
+      <Row label="Custom vocabulary" hint="Separate names and phrases with commas. High Accuracy adds an English pass to check English names in Thanglish.">
         <textarea
           value={value.keywords}
           onChange={(e) => set({ keywords: e.target.value })}

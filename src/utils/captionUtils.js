@@ -46,6 +46,7 @@ export function fromApiCaptions(apiCaptions) {
     apiCaptions.map((caption) => ({
       id: caption.id,
       original_text: caption.original_text,
+      inspectionFlag: Boolean(caption.inspection_flag),
       start: caption.start,
       end: caption.end,
       text: caption.text,

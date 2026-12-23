@@ -23,7 +23,16 @@ COMMON = {"நான்": "Na", "எனக்கு": "enaku", "இருக்�
           "பயங்கரமா": "bayangarama", "திடீர்": "thideer", "அவர்களே": "avargale", "உங்களுக்கு": "ungalukku",
           "தான்": "thaan", "பாருங்க": "paarunga", "பண்ணுங்க": "pannunga", "மறக்காம": "marakkaama",
           "உங்களுக்குதான்": "ungalukku thaan", "உங்களுக்குத்தான்": "ungalukku thaan",
-          "எனக்குத்தான்": "enaku thaan", "ஃபேன்": "fan", "ஃபேன்ஸ்": "fans"}
+          "எனக்குத்தான்": "enaku thaan", "ஃபேன்": "fan", "ஃபேன்ஸ்": "fans",
+          "பாத்துவிட்டு": "paathuttu", "பார்த்துவிட்டு": "paathuttu", "பார்த்து": "paathu",
+          "பண்ணிக்கொண்டு": "pannittu", "பண்ணிக்கிட்டு": "pannittu", "பண்ணிவிட்டு": "pannittu",
+          "பாருங்கள்": "paarunga", "மறக்காமல்": "marakkaama", "பார்த்தா": "paathaa",
+          "பார்த்தீங்கன்னா": "paatheenganna", "ஆனால்": "aana", "பண்ணுங்கள்": "pannunga",
+          "பண்ணாங்க": "pannaanga", "வரப்போற": "varappora", "பயங்கரமாக": "bayangarama",
+          "பார்க்க": "paakka", "பார்க்கலாம்": "paakalam", "பார்க்கிறேன்": "paakuren",
+          "இல்லை": "illa", "இன்னைக்கு": "iniku", "என்னுடைய": "ennoda", "உங்களுடைய": "ungaloda",
+          "வீடியோ": "video", "வாட்ச்லிஸ்ட்": "watchlist", "ஷேர்": "share", "ரீல்": "reel"}
+MIXED_SUFFIXES = {"ல்": "la", "ல": "la", "க்கு": "ku", "கு": "ku", "ஐ": "a", "வுக்கு": "ku"}
 VARIANTS = {"naan": "na", "enakku": "enaku", "irukkirathu": "iruku", "irukku": "iruku",
             "pudichirukku": "pudichiruku", "indha": "intha", "andha": "antha"}
 
@@ -50,7 +59,9 @@ def literal(word):
     return output
 
 
-def romanize(text, conversational=True, custom=None, predictions=None):
+def romanize(text, conversational=True, custom=None, predictions=None, *, preceding=""):
+    text = unicodedata.normalize("NFC", text)
+
     def convert(match):
         word = match.group()
         value = (predictions or {}).get(word, "")
@@ -58,10 +69,13 @@ def romanize(text, conversational=True, custom=None, predictions=None):
             value = literal(word)
         if conversational:
             value = COMMON.get(word, VARIANTS.get(value.lower(), value))
-        value = (custom or {}).get(word, value)
-        before = text[match.start()-1] if match.start() else ""
+        before = text[match.start()-1] if match.start() else preceding
         after = text[match.end():match.end()+1]
-        return (" " if before.isascii() and before.isalpha() else "") + value + (" " if after.isascii() and after.isalpha() else "")
+        attached = before.isascii() and before.isalnum()
+        if conversational and attached:
+            value = MIXED_SUFFIXES.get(word, value)
+        value = (custom or {}).get(word, value)
+        return (" " if attached else "") + value + (" " if after.isascii() and after.isalnum() else "")
     return TAMIL.sub(convert, text)
 
 
@@ -101,9 +115,32 @@ def validated(tokens, proposed, editable):
     return proposed
 
 
+def _spoken_words(words, text, custom):
+    """Apply the same spoken contraction to joined and split spellings."""
+    skip = False
+    for i, word in enumerate(words):
+        if skip:
+            skip = False
+            continue
+        if i + 1 < len(words):
+            other = words[i+1]
+            pair = word["text"] + " " + other["text"]
+            joined = word["text"] + other["text"]
+            if (pair in {"பண்ணிக் கொண்டு", "பண்ணி விட்டு", "பார்த்து விட்டு", "பாத்து விட்டு"}
+                    and pair in text and not any(key in custom for key in (word["text"], other["text"], joined))
+                    and other.get("start", 0) - word.get("end", 0) <= .15):
+                merged = {**word, "text": pair, "source_end_index": i+1, "probability": None}
+                if "end" in other:
+                    merged["end"] = other["end"]
+                yield i, merged, COMMON[joined]
+                skip = True
+                continue
+        yield i, word, None
+
+
 def transform(captions, options, directory, cancel, use_indic=True):
     warnings = []
-    custom = dict(pair.strip().split("=", 1) for pair in options.spellings.split(",") if pair.strip())
+    custom = dict(pair.strip().split("=", 1) for pair in unicodedata.normalize("NFC", options.spellings).split(",") if pair.strip())
     words = {word for caption in captions for word in TAMIL.findall(caption["text"]) if not any(char.isnumeric() for char in word)}
     predictions = {}
     if words and use_indic and config.INDICXLIT_PYTHON:
@@ -125,22 +162,29 @@ def transform(captions, options, directory, cancel, use_indic=True):
         mapped, tokens, editable, separators = [], [], [], []
         cursor = 0
         previous = ""
-        source_words = caption["words"] or [{"text": caption["text"]}]
-        for index, word in enumerate(source_words):
+        source_words = caption["words"] or [{"text": token} for token in caption["text"].split()]
+        entries = (_spoken_words(source_words, caption["text"], custom) if options.conversational else
+                   ((index, word, None) for index, word in enumerate(source_words)))
+        for index, word, contraction in entries:
             text = word["text"]
             found = caption["text"].find(text, cursor)
-            boundary = bool(TAMIL.search(previous[-1:])) != bool(TAMIL.match(text))
-            space = found != cursor or (boundary and previous[-1:].isalpha() and text[:1].isalpha())
+            before = previous[-1:] if found == cursor else ""
+            space = (found != cursor or (before.isascii() and before.isalnum() and TAMIL.match(text))
+                     or (TAMIL.match(before) and text[:1].isascii() and text[:1].isalnum()))
             cursor = max(cursor, found + len(text))
             previous = text
-            parts = romanize(text, options.conversational, custom, predictions).split()
-            if (options.conversational and text in {"வெயிட்", "வெய்ட்"} and text not in custom
+            parts = [contraction] if contraction else romanize(
+                text, options.conversational, custom, predictions, preceding=before).split()
+            if (options.conversational and text in {"வெயிட்", "வெய்ட்", "வெய்ற்று", "வைட்"} and text not in custom
                     and index + 1 < len(source_words) and source_words[index + 1]["text"].startswith("பண்ண")):
                 parts = ["wait"]
+            if "phrase_spelling" in word:
+                parts = [word["phrase_spelling"]]
+                word["probability"] = None
             for position, part in enumerate(parts):
                 separators.append(" " if tokens and (position or space) else "")
                 tokens.append(part)
-                editable.append(bool(TAMIL.fullmatch(text)) and text not in custom)
+                editable.append(bool(TAMIL.fullmatch(text)) and text not in custom and "phrase_spelling" not in word)
                 if caption["words"]:
                     start = min(caption["end"], max(caption["start"], word["start"]))
                     end = max(start, min(caption["end"], word["end"]))
